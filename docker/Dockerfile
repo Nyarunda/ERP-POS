@@ -48,7 +48,7 @@ RUN env/bin/pip install --no-cache-dir -e apps/supermarket_ke -e apps/barcode_re
   git -C apps/pos_next fetch -q --depth 1 upstream ${POSNEXT_COMMIT} && \
   git -C apps/pos_next -c advice.detachedHead=false checkout -q ${POSNEXT_COMMIT} && \
   git -C apps/pos_next apply /tmp/posnext_mpesa/supermarket-ke-posnext.patch && \
-  (cd apps/pos_next/POS && npm ci --no-audit --no-fund && npm run build) && \
+  (cd apps/pos_next/POS && yarn install --non-interactive && yarn build) && \
   bench build --app supermarket_ke && \
   bench build --app barcode_resolver && \
   echo "{}" > sites/common_site_config.json && \
