@@ -1,0 +1,556 @@
+diff --git a/POS/src/components/sale/ItemSelectionDialog.vue b/POS/src/components/sale/ItemSelectionDialog.vue
+index 68e63ef..1d49d8b 100644
+--- a/POS/src/components/sale/ItemSelectionDialog.vue
++++ b/POS/src/components/sale/ItemSelectionDialog.vue
+@@ -435,6 +435,12 @@ const stockWarning = computed(() => {
+  * Validates quantity input ensuring it's a valid positive integer
+  */
+ function validateQuantity() {
++	// Supermarket KE: weighed items from a scale label keep their decimal quantity (e.g. 0.735 kg)
++	if (props.item?.resolved_barcode_type) {
++		const q = Number(quantity.value);
++		quantity.value = q > 0 ? Math.round(q * 1000) / 1000 : props.item.resolved_qty || 1;
++		return;
++	}
+ 	// Handle invalid, negative, or decimal values
+ 	if (!quantity.value || isNaN(quantity.value) || quantity.value < 1) {
+ 		quantity.value = 1;
+diff --git a/POS/src/components/sale/MpesaTillDialog.vue b/POS/src/components/sale/MpesaTillDialog.vue
+new file mode 100644
+index 0000000..781dffd
+--- /dev/null
++++ b/POS/src/components/sale/MpesaTillDialog.vue
+@@ -0,0 +1,390 @@
++<template>
++	<Dialog v-model="show" :options="{ title: dialogTitle, size: 'xl' }">
++		<template #body-content>
++			<div class="space-y-4" data-testid="mpesa-dialog">
++				<!-- Amounts -->
++				<div class="flex gap-8">
++					<div>
++						<div class="text-xs text-gray-500">{{ __("Due on M-Pesa") }}</div>
++						<div class="text-2xl font-bold text-gray-900">{{ fmt(amountDue) }}</div>
++					</div>
++					<div>
++						<div class="text-xs text-gray-500">{{ __("Selected") }}</div>
++						<div
++							class="text-2xl font-bold"
++							:class="
++								selectedTotal > 0 && Math.abs(selectedTotal - amountDue) < 0.01
++									? 'text-green-600'
++									: selectedTotal > 0
++										? 'text-amber-600'
++										: 'text-gray-400'
++							"
++							data-testid="mpesa-selected-total"
++						>
++							{{ fmt(selectedTotal) }}
++						</div>
++					</div>
++				</div>
++				<p v-if="autoNote" class="text-xs text-amber-700">{{ autoNote }}</p>
++
++				<!-- STK push -->
++				<div v-if="config.stk && !isOffline" class="rounded-lg border border-gray-200 p-3">
++					<div class="text-sm font-medium text-gray-800 mb-2">{{ __("Send payment prompt to phone") }}</div>
++					<div class="flex flex-wrap gap-2 items-end">
++						<label class="flex flex-col text-xs text-gray-600">
++							{{ __("Customer phone") }}
++							<input
++								v-model="phone"
++								type="tel"
++								inputmode="tel"
++								placeholder="0712 345 678"
++								class="mt-1 h-9 w-44 rounded border border-gray-300 px-2 text-sm"
++								data-testid="mpesa-phone"
++							/>
++						</label>
++						<label class="flex flex-col text-xs text-gray-600">
++							{{ __("Amount") }}
++							<input
++								v-model.number="stkAmount"
++								type="number"
++								min="1"
++								class="mt-1 h-9 w-28 rounded border border-gray-300 px-2 text-sm"
++							/>
++						</label>
++						<button
++							class="h-9 rounded-lg bg-green-600 px-4 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50"
++							:disabled="stkSending || !phone"
++							@click="sendStk"
++							data-testid="mpesa-send-stk"
++						>
++							{{ stkSending ? __("Sending…") : __("Send prompt") }}
++						</button>
++					</div>
++					<p v-if="stkMessage" class="mt-2 text-xs" :class="stkClass">{{ stkMessage }}</p>
++				</div>
++
++				<!-- Received payments -->
++				<div v-if="!isOffline">
++					<div class="flex items-center justify-between mb-2 gap-2">
++						<div class="text-sm font-medium text-gray-800">
++							{{ __("Payments received on till {0}", [config.till_number || ""]) }}
++						</div>
++						<input
++							v-model="search"
++							type="search"
++							:placeholder="__('Search code, name, phone, amount')"
++							class="h-8 w-56 rounded border border-gray-300 px-2 text-xs"
++							data-testid="mpesa-search"
++						/>
++					</div>
++					<div
++						v-if="!rows.length"
++						class="rounded-lg border border-dashed border-gray-300 p-6 text-center text-sm text-gray-500"
++					>
++						{{
++							loading
++								? __("Loading…")
++								: __("Waiting for payments… Ask the customer to pay {0} to till {1}.", [
++										fmt(amountDue),
++										config.till_number || "",
++									])
++						}}
++					</div>
++					<div v-else class="max-h-72 overflow-y-auto rounded-lg border border-gray-200">
++						<table class="w-full text-sm">
++							<thead class="bg-gray-50 text-xs text-gray-500">
++								<tr>
++									<th class="w-8"></th>
++									<th class="px-2 py-1.5 text-left">{{ __("Time") }}</th>
++									<th class="px-2 py-1.5 text-left">{{ __("Receipt") }}</th>
++									<th class="px-2 py-1.5 text-left">{{ __("Name") }}</th>
++									<th class="px-2 py-1.5 text-left">{{ __("Phone") }}</th>
++									<th class="px-2 py-1.5 text-right">{{ __("Amount") }}</th>
++								</tr>
++							</thead>
++							<tbody>
++								<tr
++									v-for="r in rows"
++									:key="r.trans_id"
++									class="cursor-pointer border-t border-gray-100"
++									:class="selected.has(r.trans_id) ? 'bg-green-50' : 'hover:bg-gray-50'"
++									@click="toggle(r.trans_id)"
++									:data-testid="'mpesa-row-' + r.trans_id"
++								>
++									<td class="px-2"><input type="checkbox" :checked="selected.has(r.trans_id)" /></td>
++									<td class="px-2 py-1.5 text-gray-600">{{ timeOf(r.trans_time) }}</td>
++									<td class="px-2 py-1.5 font-semibold">
++										{{ r.trans_id }}
++										<span v-if="r.source === 'STK'" class="ml-1 rounded bg-green-100 px-1 text-[10px] text-green-700">STK</span>
++									</td>
++									<td class="px-2 py-1.5">{{ r.customer_name || "" }}</td>
++									<td class="px-2 py-1.5 text-gray-500">{{ r.msisdn || "" }}</td>
++									<td class="px-2 py-1.5 text-right font-semibold">{{ fmt(r.amount) }}</td>
++								</tr>
++							</tbody>
++						</table>
++					</div>
++				</div>
++
++				<!-- Manual entry (offline, or payment not showing) -->
++				<div class="rounded-lg border border-gray-200 p-3">
++					<div class="text-sm font-medium text-gray-800">
++						{{ isOffline ? __("Offline: enter the code from the customer's M-Pesa SMS") : __("Payment not listed? Enter the M-Pesa code") }}
++					</div>
++					<p class="text-xs text-gray-500 mb-2">
++						{{ __("The code is checked against Safaricom's records when the sale is saved.") }}
++					</p>
++					<div class="flex flex-wrap gap-2 items-end">
++						<input
++							v-model="manualCode"
++							maxlength="12"
++							placeholder="e.g. TLA1AAA001"
++							class="h-9 w-40 rounded border border-gray-300 px-2 text-sm uppercase"
++							data-testid="mpesa-manual-code"
++						/>
++						<input
++							v-model.number="manualAmount"
++							type="number"
++							min="1"
++							:placeholder="__('Amount')"
++							class="h-9 w-28 rounded border border-gray-300 px-2 text-sm"
++							data-testid="mpesa-manual-amount"
++						/>
++						<button
++							class="h-9 rounded-lg border border-gray-300 px-3 text-sm hover:bg-gray-50"
++							@click="addManual"
++							data-testid="mpesa-manual-add"
++						>
++							{{ __("Add") }}
++						</button>
++					</div>
++					<div v-if="manualEntries.length" class="mt-2 flex flex-wrap gap-1">
++						<span
++							v-for="m in manualEntries"
++							:key="m.trans_id"
++							class="inline-flex items-center gap-1 rounded bg-gray-100 px-2 py-0.5 text-xs"
++						>
++							{{ m.trans_id }} · {{ fmt(m.amount) }}
++							<button class="text-gray-500 hover:text-red-600" @click="removeManual(m.trans_id)">×</button>
++						</span>
++					</div>
++				</div>
++			</div>
++		</template>
++		<template #actions>
++			<div class="flex justify-between gap-2">
++				<button class="h-9 rounded-lg border border-gray-300 px-4 text-sm" @click="clearAll">
++					{{ __("Clear") }}
++				</button>
++				<button
++					class="h-9 rounded-lg bg-blue-600 px-5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
++					:disabled="selectedTotal <= 0"
++					@click="confirm"
++					data-testid="mpesa-use-selected"
++				>
++					{{ __("Use selected ({0})", [fmt(selectedTotal)]) }}
++				</button>
++			</div>
++		</template>
++	</Dialog>
++</template>
++
++<script setup>
++// Supermarket KE: pick M-Pesa till payments (or send an STK push) for the current sale.
++// Server side lives in the supermarket_ke app (supermarket_ke.till.pos).
++import { formatCurrency as formatCurrencyUtil, roundCurrency } from "@/utils/currency";
++import { Dialog, call } from "frappe-ui";
++import { computed, onBeforeUnmount, ref, watch } from "vue";
++
++const props = defineProps({
++	modelValue: Boolean,
++	posProfile: String,
++	config: { type: Object, default: () => ({}) }, // { name, mode_of_payment, till_number, stk }
++	amountDue: { type: Number, default: 0 },
++	currency: String,
++	isOffline: Boolean,
++	initialCodes: { type: Array, default: () => [] },
++	initialManual: { type: Array, default: () => [] },
++});
++const emit = defineEmits(["update:modelValue", "confirm"]);
++
++const show = computed({
++	get: () => props.modelValue,
++	set: (v) => emit("update:modelValue", v),
++});
++const dialogTitle = computed(() => __("M-Pesa · Till {0}", [props.config.till_number || props.config.name || ""]));
++const fmt = (v) => formatCurrencyUtil(Number(v) || 0, props.currency);
++
++const rows = ref([]);
++const selected = ref(new Set());
++const manualEntries = ref([]);
++const loading = ref(false);
++const search = ref("");
++const autoNote = ref("");
++const phone = ref("");
++const stkAmount = ref(0);
++const stkSending = ref(false);
++const stkMessage = ref("");
++const stkClass = ref("text-gray-600");
++const manualCode = ref("");
++const manualAmount = ref(null);
++let pollTimer = null;
++let stkTimer = null;
++let searchTimer = null;
++
++const selectedTotal = computed(() => {
++	let total = 0;
++	for (const r of rows.value) if (selected.value.has(r.trans_id)) total += Number(r.amount) || 0;
++	for (const m of manualEntries.value) total += Number(m.amount) || 0;
++	return roundCurrency(total);
++});
++
++function timeOf(value) {
++	if (!value) return "";
++	const d = new Date(String(value).replace(" ", "T"));
++	return Number.isNaN(d.getTime()) ? String(value).slice(11, 19) : d.toTimeString().slice(0, 8);
++}
++
++function toggle(id) {
++	const next = new Set(selected.value);
++	next.has(id) ? next.delete(id) : next.add(id);
++	selected.value = next;
++	autoNote.value = "";
++}
++
++async function load() {
++	if (props.isOffline || !props.posProfile) return;
++	loading.value = !rows.value.length;
++	try {
++		const data = await call("supermarket_ke.till.pos.get_unclaimed_payments", {
++			pos_profile: props.posProfile,
++			search: search.value || "",
++			include: Array.from(selected.value).join(","),
++		});
++		rows.value = data || [];
++		if (!selected.value.size && !manualEntries.value.length && props.amountDue > 0) {
++			const exact = rows.value.filter((x) => Math.abs((Number(x.amount) || 0) - props.amountDue) < 0.01);
++			if (exact.length === 1) {
++				selected.value = new Set([exact[0].trans_id]);
++				autoNote.value = __("Auto-selected the only payment of exactly {0}. Confirm the name with the customer.", [
++					fmt(props.amountDue),
++				]);
++			}
++		}
++	} catch (e) {
++		console.warn("[M-Pesa] could not load till payments", e);
++	} finally {
++		loading.value = false;
++	}
++}
++
++async function sendStk() {
++	stkSending.value = true;
++	stkClass.value = "text-gray-600";
++	stkMessage.value = __("Sending prompt…");
++	try {
++		const r = await call("supermarket_ke.till.pos.send_stk_push", {
++			pos_profile: props.posProfile,
++			phone: phone.value,
++			amount: stkAmount.value || Math.ceil(props.amountDue),
++		});
++		stkMessage.value = __("Prompt sent to {0} for {1}. Waiting for the customer's PIN…", [r.phone, fmt(r.amount)]);
++		watchStk(r.checkout_request_id);
++	} catch (e) {
++		stkClass.value = "text-red-600";
++		stkMessage.value = e?.messages?.[0] || e?.message || __("Could not send the prompt");
++	} finally {
++		stkSending.value = false;
++	}
++}
++
++function watchStk(checkoutRequestId) {
++	clearInterval(stkTimer);
++	const started = Date.now();
++	stkTimer = setInterval(async () => {
++		try {
++			const s = (await call("supermarket_ke.till.pos.get_stk_status", { checkout_request_id: checkoutRequestId })) || {};
++			if (s.status === "Success") {
++				clearInterval(stkTimer);
++				stkClass.value = "text-green-700";
++				stkMessage.value = __("Paid. M-Pesa receipt {0}", [s.trans_id]);
++				if (s.trans_id) selected.value = new Set([...selected.value, s.trans_id]);
++				autoNote.value = "";
++				load();
++			} else if (s.status === "Failed" || s.status === "Cancelled") {
++				clearInterval(stkTimer);
++				stkClass.value = "text-red-600";
++				stkMessage.value = s.result_desc || __(s.status);
++			} else if (Date.now() - started > 120000) {
++				clearInterval(stkTimer);
++				stkClass.value = "text-amber-700";
++				stkMessage.value = __("No reply yet. If the customer paid, the payment will show in the list.");
++			}
++		} catch (e) {
++			/* keep polling */
++		}
++	}, 2500);
++}
++
++function addManual() {
++	const code = (manualCode.value || "").trim().toUpperCase();
++	const amount = Number(manualAmount.value) || 0;
++	if (!/^[A-Z0-9]{8,12}$/.test(code) || amount <= 0) return;
++	if (!manualEntries.value.some((m) => m.trans_id === code) && !selected.value.has(code)) {
++		manualEntries.value = [...manualEntries.value, { trans_id: code, amount }];
++	}
++	manualCode.value = "";
++	manualAmount.value = null;
++}
++
++function removeManual(code) {
++	manualEntries.value = manualEntries.value.filter((m) => m.trans_id !== code);
++}
++
++function clearAll() {
++	selected.value = new Set();
++	manualEntries.value = [];
++	autoNote.value = "";
++}
++
++function confirm() {
++	const codes = [
++		...rows.value.filter((r) => selected.value.has(r.trans_id)).map((r) => r.trans_id),
++		...manualEntries.value.map((m) => m.trans_id),
++	];
++	emit("confirm", {
++		amount: selectedTotal.value,
++		codes,
++		manual: manualEntries.value.map((m) => ({ ...m })),
++	});
++	show.value = false;
++}
++
++function start() {
++	selected.value = new Set(props.initialCodes.filter((c) => !props.initialManual.some((m) => m.trans_id === c)));
++	manualEntries.value = props.initialManual.map((m) => ({ ...m }));
++	rows.value = [];
++	autoNote.value = "";
++	stkMessage.value = "";
++	stkAmount.value = Math.ceil(props.amountDue);
++	load();
++	clearInterval(pollTimer);
++	pollTimer = setInterval(load, 4000);
++}
++
++function stop() {
++	clearInterval(pollTimer);
++	clearInterval(stkTimer);
++}
++
++watch(
++	() => props.modelValue,
++	(open) => (open ? start() : stop()),
++	{ immediate: true }
++);
++watch(search, () => {
++	clearTimeout(searchTimer);
++	searchTimer = setTimeout(load, 300);
++});
++onBeforeUnmount(stop);
++</script>
+diff --git a/POS/src/components/sale/PaymentDialog.vue b/POS/src/components/sale/PaymentDialog.vue
+index ee71d01..77127cc 100644
+--- a/POS/src/components/sale/PaymentDialog.vue
++++ b/POS/src/components/sale/PaymentDialog.vue
+@@ -1948,6 +1948,20 @@
+ 		</template>
+ 	</Dialog>
+ 
++	<!-- Supermarket KE: M-Pesa till payments -->
++	<MpesaTillDialog
++		v-if="mpesaConfig"
++		v-model="showMpesaDialog"
++		:pos-profile="posProfile"
++		:config="mpesaConfig"
++		:amount-due="mpesaAmountDue"
++		:currency="currency"
++		:is-offline="isOffline"
++		:initial-codes="mpesaInitialCodes"
++		:initial-manual="mpesaInitialManual"
++		@confirm="onMpesaConfirm"
++	/>
++
+ 	<!-- Nested Radix Dialog for overpayment confirmation -->
+ 	<Dialog v-model="overpayConfirmVisible" :options="{ size: 'xs' }">
+ 		<template #body>
+@@ -2010,6 +2024,7 @@ import { getPaymentIcon } from "@/utils/payment";
+ import { offlineWorker } from "@/utils/offline/workerClient";
+ import { logger } from "@/utils/logger";
+ import { Dialog, createResource, call } from "frappe-ui";
++import MpesaTillDialog from "./MpesaTillDialog.vue";
+ import { computed, ref, watch, nextTick } from "vue";
+ import { useToast } from "@/composables/useToast";
+ import { useLongPress } from "@/composables/useLongPress";
+@@ -3165,14 +3180,94 @@ function quickAddPayment(method) {
+ }
+ 
+ // Initialize long press composable with callbacks
++// ---------------------------------------------------------------------------
++// Supermarket KE: M-Pesa till payments
++// Tapping the till's payment method opens MpesaTillDialog; the chosen M-Pesa
++// receipt codes travel on the payment row (Sales Invoice Payment.mpesa_receipts)
++// and are verified server-side by the supermarket_ke app.
++// ---------------------------------------------------------------------------
++const mpesaConfig = ref(null);
++const showMpesaDialog = ref(false);
++const mpesaMethod = ref(null);
++const mpesaAmountDue = ref(0);
++const mpesaInitialCodes = ref([]);
++const mpesaInitialManual = ref([]);
++
++async function loadMpesaConfig() {
++	if (!props.posProfile) return;
++	const cacheKey = `ske_mpesa_cfg:${props.posProfile}`;
++	try {
++		const boot = await call("supermarket_ke.till.pos.get_pos_bootstrap", { pos_profile: props.posProfile });
++		mpesaConfig.value = boot?.till || null;
++		localStorage.setItem(cacheKey, JSON.stringify(mpesaConfig.value));
++	} catch (e) {
++		// offline or supermarket_ke not installed: fall back to the last known config
++		try {
++			mpesaConfig.value = JSON.parse(localStorage.getItem(cacheKey) || "null");
++		} catch {
++			mpesaConfig.value = null;
++		}
++	}
++}
++
++watch(
++	() => [show.value, props.posProfile],
++	([open]) => {
++		if (open) loadMpesaConfig();
++	},
++	{ immediate: true }
++);
++
++function isMpesaMethod(method) {
++	return !!mpesaConfig.value && method?.mode_of_payment === mpesaConfig.value.mode_of_payment;
++}
++
++function mpesaEntries(modeOfPayment) {
++	return paymentEntries.value.filter((e) => e.mode_of_payment === modeOfPayment && !e.is_customer_credit);
++}
++
++function openMpesaDialog(method) {
++	const existing = mpesaEntries(method.mode_of_payment);
++	const existingAmount = existing.reduce((a, e) => a + (Number(e.amount) || 0), 0);
++	mpesaMethod.value = method;
++	mpesaAmountDue.value = roundCurrency(Math.max(remainingAmount.value, 0) + existingAmount);
++	mpesaInitialCodes.value = existing
++		.flatMap((e) => String(e.mpesa_receipts || "").split(/[\s,]+/))
++		.filter(Boolean);
++	mpesaInitialManual.value = existing.flatMap((e) => e.mpesa_manual || []);
++	// keypad entry stays on the previous method: M-Pesa amounts only come from the dialog
++	showMpesaDialog.value = true;
++}
++
++function onMpesaConfirm({ amount, codes, manual }) {
++	const method = mpesaMethod.value;
++	if (!method) return;
++	paymentEntries.value = paymentEntries.value.filter(
++		(e) => !(e.mode_of_payment === method.mode_of_payment && !e.is_customer_credit)
++	);
++	if (amount > 0 && codes.length) {
++		paymentEntries.value.push({
++			mode_of_payment: method.mode_of_payment,
++			amount: roundCurrency(amount),
++			type: method.type || "Phone",
++			is_wallet_payment: false,
++			mpesa_receipts: codes.join(", "),
++			mpesa_manual: manual || [],
++		});
++	}
++	if (lastSelectedMethod.value?.mode_of_payment === method.mode_of_payment) {
++		lastSelectedMethod.value = null;
++	}
++}
++
+ const {
+ 	onPointerDown: handlePointerDown,
+ 	onPointerUp: handlePointerUp,
+ 	onPointerCancel: handlePointerCancel,
+ } = useLongPress({
+ 	duration: 500,
+-	onTap: selectPaymentMethod,
+-	onLongPress: quickAddPayment,
++	onTap: (method) => (isMpesaMethod(method) ? openMpesaDialog(method) : selectPaymentMethod(method)),
++	onLongPress: (method) => (isMpesaMethod(method) ? openMpesaDialog(method) : quickAddPayment(method)),
+ });
+ 
+ // Wrapper handlers to pass method to composable
+diff --git a/POS/src/composables/useInvoice.js b/POS/src/composables/useInvoice.js
+index 34b2258..e9d4118 100644
+--- a/POS/src/composables/useInvoice.js
++++ b/POS/src/composables/useInvoice.js
+@@ -860,6 +860,8 @@ export function useInvoice() {
+ 				mode_of_payment: payment.mode_of_payment,
+ 				amount: payment.amount,
+ 				type: payment.type,
++				// Supermarket KE: M-Pesa receipt codes chosen in MpesaTillDialog
++				...(payment.mpesa_receipts ? { mpesa_receipts: payment.mpesa_receipts } : {}),
+ 			}));
+ 	}
+ 

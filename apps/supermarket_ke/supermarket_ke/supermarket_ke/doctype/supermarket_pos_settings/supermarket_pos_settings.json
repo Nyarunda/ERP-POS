@@ -1,0 +1,99 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-14 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 0,
+ "engine": "InnoDB",
+ "field_order": [
+  "scale_section",
+  "enable_scale_barcodes",
+  "validate_check_digit",
+  "scale_rules",
+  "etims_section",
+  "wait_for_etims",
+  "etims_wait_seconds"
+ ],
+ "fields": [
+  {
+   "fieldname": "scale_section",
+   "fieldtype": "Section Break",
+   "label": "Weighing Scale Barcodes"
+  },
+  {
+   "default": "1",
+   "fieldname": "enable_scale_barcodes",
+   "fieldtype": "Check",
+   "label": "Enable Scale Barcodes"
+  },
+  {
+   "default": "1",
+   "fieldname": "validate_check_digit",
+   "fieldtype": "Check",
+   "label": "Validate EAN-13 Check Digit"
+  },
+  {
+   "fieldname": "scale_rules",
+   "fieldtype": "Table",
+   "label": "Label Formats",
+   "options": "Scale Barcode Rule"
+  },
+  {
+   "fieldname": "etims_section",
+   "fieldtype": "Section Break",
+   "label": "KRA eTIMS Receipts"
+  },
+  {
+   "default": "1",
+   "description": "When the Navari kenya_compliance app is installed, hold the receipt print until the invoice is signed by eTIMS (so the CU number and QR code appear).",
+   "fieldname": "wait_for_etims",
+   "fieldtype": "Check",
+   "label": "Wait for eTIMS Before Printing"
+  },
+  {
+   "default": "8",
+   "depends_on": "wait_for_etims",
+   "fieldname": "etims_wait_seconds",
+   "fieldtype": "Int",
+   "label": "Maximum Wait (seconds)"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "issingle": 1,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-12-14 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Supermarket KE",
+ "name": "Supermarket POS Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0
+}

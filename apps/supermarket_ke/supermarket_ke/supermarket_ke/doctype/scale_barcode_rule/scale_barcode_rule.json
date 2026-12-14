@@ -1,0 +1,119 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-14 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "enabled",
+  "prefix",
+  "value_type",
+  "total_length",
+  "plu_start",
+  "plu_length",
+  "value_start",
+  "value_length",
+  "decimals",
+  "description"
+ ],
+ "fields": [
+  {
+   "columns": 1,
+   "default": "1",
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Enabled"
+  },
+  {
+   "columns": 1,
+   "description": "Leading digits that identify this label type, e.g. 21 or 22",
+   "fieldname": "prefix",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Prefix",
+   "reqd": 1
+  },
+  {
+   "columns": 2,
+   "default": "Weight",
+   "fieldname": "value_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Value Type",
+   "options": "Weight\nPrice",
+   "reqd": 1
+  },
+  {
+   "columns": 1,
+   "default": "13",
+   "fieldname": "total_length",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Total Length"
+  },
+  {
+   "columns": 1,
+   "default": "3",
+   "description": "1-based position",
+   "fieldname": "plu_start",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "PLU Start"
+  },
+  {
+   "columns": 1,
+   "default": "5",
+   "fieldname": "plu_length",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "PLU Length"
+  },
+  {
+   "columns": 1,
+   "default": "8",
+   "description": "1-based position",
+   "fieldname": "value_start",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Value Start"
+  },
+  {
+   "columns": 1,
+   "default": "5",
+   "fieldname": "value_length",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Value Length"
+  },
+  {
+   "columns": 1,
+   "default": "3",
+   "description": "Weight: 3 means 00735 = 0.735 kg. Price: 0 means 00450 = KES 450",
+   "fieldname": "decimals",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Decimals"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Data",
+   "label": "Notes"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "issingle": 0,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-14 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Supermarket KE",
+ "name": "Scale Barcode Rule",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0
+}

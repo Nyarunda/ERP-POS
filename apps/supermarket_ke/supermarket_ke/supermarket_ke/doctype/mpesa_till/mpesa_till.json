@@ -1,0 +1,235 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:till_name",
+ "creation": "2026-12-14 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 0,
+ "engine": "InnoDB",
+ "field_order": [
+  "till_name",
+  "enabled",
+  "environment",
+  "col_a",
+  "transaction_type",
+  "business_shortcode",
+  "till_number",
+  "mode_of_payment",
+  "creds_section",
+  "consumer_key",
+  "consumer_secret",
+  "col_b",
+  "passkey",
+  "c2b_api_version",
+  "callback_section",
+  "callback_base_url",
+  "callback_token",
+  "callback_urls_html",
+  "rules_section",
+  "enforce_receipts",
+  "claim_window_minutes",
+  "col_c",
+  "account_reference"
+ ],
+ "fields": [
+  {
+   "description": "e.g. Westlands Branch Till",
+   "fieldname": "till_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Till Name",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Enabled"
+  },
+  {
+   "default": "Sandbox",
+   "fieldname": "environment",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Environment",
+   "options": "Sandbox\nProduction",
+   "reqd": 1
+  },
+  {
+   "fieldname": "col_a",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "CustomerBuyGoodsOnline",
+   "fieldname": "transaction_type",
+   "fieldtype": "Select",
+   "label": "Transaction Type",
+   "options": "CustomerBuyGoodsOnline\nCustomerPayBillOnline",
+   "reqd": 1
+  },
+  {
+   "description": "For Buy Goods this is the Store / Head Office number; for Paybill the Paybill number",
+   "fieldname": "business_shortcode",
+   "fieldtype": "Data",
+   "label": "Business Short Code",
+   "reqd": 1
+  },
+  {
+   "depends_on": "eval:doc.transaction_type=='CustomerBuyGoodsOnline'",
+   "description": "The till customers pay to (STK push PartyB)",
+   "fieldname": "till_number",
+   "fieldtype": "Data",
+   "label": "Till Number"
+  },
+  {
+   "description": "The POS payment method that represents this till",
+   "fieldname": "mode_of_payment",
+   "fieldtype": "Link",
+   "label": "Mode of Payment",
+   "options": "Mode of Payment",
+   "reqd": 1
+  },
+  {
+   "fieldname": "creds_section",
+   "fieldtype": "Section Break",
+   "label": "Daraja Credentials"
+  },
+  {
+   "fieldname": "consumer_key",
+   "fieldtype": "Data",
+   "label": "Consumer Key"
+  },
+  {
+   "fieldname": "consumer_secret",
+   "fieldtype": "Password",
+   "label": "Consumer Secret"
+  },
+  {
+   "fieldname": "col_b",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Needed only for STK push",
+   "fieldname": "passkey",
+   "fieldtype": "Password",
+   "label": "Lipa na M-Pesa Passkey"
+  },
+  {
+   "default": "v2",
+   "fieldname": "c2b_api_version",
+   "fieldtype": "Select",
+   "label": "C2B API Version",
+   "options": "v2\nv1"
+  },
+  {
+   "fieldname": "callback_section",
+   "fieldtype": "Section Break",
+   "label": "Callbacks"
+  },
+  {
+   "description": "https://erp.yourshop.co.ke \u2014 must be HTTPS in production and must not contain the words mpesa, safaricom, exe, exec, cmd, sql or query",
+   "fieldname": "callback_base_url",
+   "fieldtype": "Data",
+   "label": "Public Site URL"
+  },
+  {
+   "fieldname": "callback_token",
+   "fieldtype": "Data",
+   "label": "Callback Token",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "callback_urls_html",
+   "fieldtype": "HTML",
+   "label": "Callback URLs"
+  },
+  {
+   "fieldname": "rules_section",
+   "fieldtype": "Section Break",
+   "label": "POS Rules"
+  },
+  {
+   "default": "1",
+   "description": "Block submission when the M-Pesa amount on a POS sale is not backed by received till payments of the same total",
+   "fieldname": "enforce_receipts",
+   "fieldtype": "Check",
+   "label": "Require M-Pesa Receipt on POS Sales"
+  },
+  {
+   "default": "120",
+   "fieldname": "claim_window_minutes",
+   "fieldtype": "Int",
+   "label": "Show Payments From Last (minutes)"
+  },
+  {
+   "fieldname": "col_c",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "POS",
+   "fieldname": "account_reference",
+   "fieldtype": "Data",
+   "label": "STK Account Reference",
+   "length": 12
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "issingle": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-12-14 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Supermarket KE",
+ "name": "Mpesa Till",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "email": 1,
+   "export": 0,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts User"
+  },
+  {
+   "email": 1,
+   "export": 0,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales User"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "till_name",
+ "track_changes": 1
+}
