@@ -49,10 +49,22 @@ def _sale(items, payments, mpesa_codes=None):
 			"is_pos": 1,
 			"pos_profile": demo.PROFILE,
 			"update_stock": 0,
+			# test our features, not the shop's promotions or rounding settings
+			"ignore_pricing_rule": 1,
+			"disable_rounded_total": 1,
 			"items": [{"item_code": code, "qty": qty} for code, qty in items],
 		}
 	)
 	si.set_missing_values()
+	# set_missing_values() copies ignore_pricing_rule from the POS Profile and applies the
+	# shop's promotions to the lines; undo both so totals depend only on the price list
+	si.ignore_pricing_rule = 1
+	for item in si.items:
+		if item.get("pricing_rules") or item.get("discount_percentage") or item.get("discount_amount"):
+			item.pricing_rules = ""
+			item.discount_percentage = 0
+			item.discount_amount = 0
+			item.rate = item.price_list_rate
 	amounts = dict(payments)
 	for p in si.payments:
 		p.amount = amounts.get(p.mode_of_payment, 0)
@@ -66,11 +78,17 @@ def _steps():
 	from supermarket_ke.scale import resolve_scale_barcode
 	from supermarket_ke.till.callbacks import ip_allowed, record_payment
 
+	from supermarket_ke.scale import _price_list_rate
+
+	price_list = frappe.db.get_value("POS Profile", demo.PROFILE, "selling_price_list")
+	rate = _price_list_rate("MINCE", price_list, "Kg")
+	label_qty = flt(450 / rate, 3) if rate else 0  # a KES 450 label at this site's price
+
 	print("Scale labels")
 	r = resolve_scale_barcode(with_check_digit("210012300735"), pos_profile=demo.PROFILE)
 	check("weight label 0.735 kg tomatoes", r.get("item_code") == "TOMATO" and r.get("qty") == 0.735, r)
 	r = resolve_scale_barcode(with_check_digit("220004500450"), pos_profile=demo.PROFILE)
-	check("price label KES 450 -> 0.75 kg mince", r.get("item_code") == "MINCE" and r.get("qty") == 0.75, r)
+	check(f"price label KES 450 -> {label_qty:g} kg mince", r.get("item_code") == "MINCE" and r.get("qty") == label_qty, r)
 	bad = with_check_digit("210012300735")
 	bad = bad[:-1] + str((int(bad[-1]) + 1) % 10)
 	expect_error("damaged label rejected", lambda: resolve_scale_barcode(bad, pos_profile=demo.PROFILE), "Check digit")
@@ -78,46 +96,56 @@ def _steps():
 		from pos_next.api.items import search_by_barcode
 
 		r = search_by_barcode(with_check_digit("220004500450"), demo.PROFILE)
-		check("POSNext reads the price label", r.get("resolved_qty") == 0.75 and r.get("item_code") == "MINCE", r)
+		check("POSNext reads the price label",
+			  r.get("item_code") == "MINCE" and abs(flt(r.get("resolved_qty")) - label_qty) < 0.0005,
+			  {k: r.get(k) for k in ("item_code", "resolved_qty", "resolved_barcode_type")})
 
 	print("M-Pesa till")
 	till = frappe.get_doc("Mpesa Till", demo.TILL)
-	code1 = record_payment(till, "SMK0000450", 450, now_datetime(), "C2B", customer_name="SMOKE ONE")
-	record_payment(till, "SMK0000450", 450, now_datetime(), "C2B", customer_name="SMOKE ONE")
+	total = flt(0.75 * rate, 2)  # what 0.75 kg of mince costs on this site
+	vat = flt(total * 16 / 116, 2)
+	cash = flt(total - 200, 2)
+	check("mince has a price", rate > 0, f"no price for MINCE in {price_list}")
+	active_rules = frappe.get_all("Pricing Rule", filters={"disable": 0, "selling": 1}, pluck="name")
+	if active_rules or rate != 600:
+		print(f"  note: mince is KES {rate:g}/kg here; {len(active_rules)} active pricing rule(s) are ignored by this test")
+	code1 = record_payment(till, "SMK0000450", total, now_datetime(), "C2B", customer_name="SMOKE ONE")
+	record_payment(till, "SMK0000450", total, now_datetime(), "C2B", customer_name="SMOKE ONE")
 	check("duplicate notification stored once", frappe.db.count("Mpesa Till Payment", {"name": code1}) == 1)
 	code2 = record_payment(till, "SMK0000200", 200, now_datetime(), "C2B", customer_name="SMOKE TWO")
 
 	expect_error(
 		"M-Pesa sale without a receipt is blocked",
-		lambda: _sale([("MINCE", 0.75)], [("M-Pesa", 450)]).submit(),
+		lambda: _sale([("MINCE", 0.75)], [("M-Pesa", total)]).submit(),
 		"Pick the M-Pesa payment",
 	)
 	expect_error(
 		"wrong amount is blocked",
-		lambda: _sale([("MINCE", 0.75)], [("M-Pesa", 450)], code2).submit(),
+		lambda: _sale([("MINCE", 0.75)], [("M-Pesa", total)], code2).submit(),
 		"selected receipts total",
 	)
 	expect_error(
 		"unknown receipt code is blocked",
-		lambda: _sale([("MINCE", 0.75)], [("M-Pesa", 450)], "NOPE00000X"),
+		lambda: _sale([("MINCE", 0.75)], [("M-Pesa", total)], "NOPE00000X"),
 		"has not been received",
 	)
 
-	sale = _sale([("MINCE", 0.75)], [("M-Pesa", 450)], code1)
+	sale = _sale([("MINCE", 0.75)], [("M-Pesa", total)], code1)
 	sale.submit()
-	check("VAT-inclusive total is 450", flt(sale.grand_total) == 450, sale.grand_total)
-	check("VAT is 62.07", abs(flt(sale.total_taxes_and_charges) - 62.07) < 0.01, sale.total_taxes_and_charges)
+	check(f"VAT-inclusive total is {total:g}", abs(flt(sale.grand_total) - total) < 0.01, sale.grand_total)
+	check(f"VAT inside the price is {vat:g}", abs(flt(sale.total_taxes_and_charges) - vat) < 0.02,
+		  sale.total_taxes_and_charges)
 	check(
 		"receipt marked as used by the sale",
 		frappe.db.get_value("Mpesa Till Payment", code1, "against_invoice") == sale.name,
 	)
 	expect_error(
 		"same receipt cannot be used twice",
-		lambda: _sale([("MINCE", 0.75)], [("M-Pesa", 450)], code1),
+		lambda: _sale([("MINCE", 0.75)], [("M-Pesa", total)], code1),
 		"already used",
 	)
 
-	split = _sale([("MINCE", 0.75)], [("M-Pesa", 200), ("Cash", 250)], code2)
+	split = _sale([("MINCE", 0.75)], [("M-Pesa", 200), ("Cash", cash)], code2)
 	split.submit()
 	check("split M-Pesa + cash sale", split.docstatus == 1)
 
@@ -126,7 +154,7 @@ def _steps():
 
 	ret = make_sales_return(sale.name)
 	for p in ret.payments:
-		p.amount = -450 if p.mode_of_payment == "M-Pesa" else 0
+		p.amount = -total if p.mode_of_payment == "M-Pesa" else 0
 	ret.insert(ignore_permissions=True)
 	ret.submit()
 	refund = frappe.db.get_value(
@@ -134,7 +162,7 @@ def _steps():
 	)
 	check(
 		"M-Pesa return creates a pending refund",
-		refund and refund.status == "Pending" and flt(refund.amount) == 450 and refund.original_receipts == code1,
+		refund and refund.status == "Pending" and abs(flt(refund.amount) - total) < 0.01 and refund.original_receipts == code1,
 		refund,
 	)
 
