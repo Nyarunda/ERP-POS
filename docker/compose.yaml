@@ -8,6 +8,8 @@
 
 x-erp-image: &erp-image
   image: erp-pos:local
+  # built locally by the backend service; never try Docker Hub
+  pull_policy: never
   networks:
     - erp_pos
   volumes:
@@ -17,6 +19,7 @@ x-erp-image: &erp-image
 services:
   backend:
     <<: *erp-image
+    pull_policy: build
     build:
       context: ..
       dockerfile: docker/Dockerfile

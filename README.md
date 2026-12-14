@@ -17,8 +17,11 @@ You need Docker with Compose v2, about 8 GB of free RAM and about 15 GB of disk.
 git clone https://github.com/Nyarunda/ERP-POS.git
 cd ERP-POS
 
-# Build the image and start everything. The first build takes 15–30 minutes.
-docker compose -f docker/compose.yaml up -d --build
+# 1. Build the image (first time takes 15–30 minutes)
+docker compose -f docker/compose.yaml build
+
+# 2. Start everything
+docker compose -f docker/compose.yaml up -d
 
 # Watch the site being created; it ends with "Demo ready ..."
 docker compose -f docker/compose.yaml logs -f create-site
@@ -64,7 +67,7 @@ $C ps                                    # status
 $C logs -f backend                       # app logs
 $C exec backend bench --site frontend console        # Python console
 $C exec backend bash -lc "cd apps/supermarket_ke && ../../env/bin/python -m pytest supermarket_ke/tests -q"   # unit tests
-$C up -d --build                         # rebuild after code changes (create-site runs migrate)
+$C build && $C up -d                    # rebuild after code changes (create-site runs migrate)
 $C down                                  # stop and keep data
 $C down -v                               # stop and DELETE all data
 ```
