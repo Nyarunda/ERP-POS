@@ -64,8 +64,7 @@ services:
         wait-for-it -t 120 redis-cache:6379;
         wait-for-it -t 120 redis-queue:6379;
         export start=`date +%s`;
-        until [[ -n `grep -hs ^ sites/common_site_config.json | jq -r ".db_host // empty"` ]] &&
-          [[ -n `grep -hs ^ sites/common_site_config.json | jq -r ".redis_cache // empty"` ]];
+        until [[ -n `grep -hs ^ sites/common_site_config.json | jq -r ".db_host // empty"` ]] && [[ -n `grep -hs ^ sites/common_site_config.json | jq -r ".redis_cache // empty"` ]];
         do
           echo "Waiting for sites/common_site_config.json";
           sleep 5;
@@ -75,11 +74,7 @@ services:
           echo "Site frontend already exists, running migrate";
           bench --site frontend migrate;
         else
-          bench new-site --mariadb-user-host-login-scope='%' --admin-password=admin
-          --db-root-username=root --db-root-password=admin
-          --install-app erpnext --install-app pos_next
-          --install-app supermarket_ke --install-app barcode_resolver
-          --set-default frontend;
+          bench new-site --mariadb-user-host-login-scope='%' --admin-password=admin --db-root-username=root --db-root-password=admin --install-app erpnext --install-app pos_next --install-app supermarket_ke --install-app barcode_resolver --set-default frontend;
           bench --site frontend execute supermarket_ke.demo.setup;
         fi;
     depends_on:
