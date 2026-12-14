@@ -37,7 +37,9 @@ COPY --chown=frappe:0 apps/barcode_resolver apps/barcode_resolver
 COPY --chown=frappe:0 posnext_mpesa /tmp/posnext_mpesa
 
 RUN env/bin/pip install --no-cache-dir -e apps/supermarket_ke -e apps/barcode_resolver && \
-  printf "supermarket_ke\nbarcode_resolver\n" >> sites/apps.txt && \
+  # write the full app list (bench's file has no trailing newline, so appending glued names together)
+  printf "frappe\nerpnext\npos_next\nsupermarket_ke\nbarcode_resolver\n" > sites/apps.txt && \
+  for app in $(cat sites/apps.txt); do test -d "apps/$app" || { echo "missing app: $app"; exit 1; }; done && \
   # 3. M-Pesa dialog + weighed-quantity fix for POSNext, then rebuild its screen
   git -C apps/pos_next apply /tmp/posnext_mpesa/supermarket-ke-posnext.patch && \
   (cd apps/pos_next/POS && yarn build) && \
