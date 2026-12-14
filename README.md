@@ -27,6 +27,20 @@ docker compose -f docker/compose.yaml up -d
 docker compose -f docker/compose.yaml logs -f create-site
 ```
 
+If port 8080 is taken or reserved (common on Windows: *"bind: An attempt was made to access a socket in a way forbidden"*), choose another port:
+
+```powershell
+# PowerShell
+$env:HTTP_PORT = "8088"
+docker compose -f docker/compose.yaml up -d
+```
+```bash
+# Linux / macOS
+HTTP_PORT=8088 docker compose -f docker/compose.yaml up -d
+```
+
+and use that port in the addresses below.
+
 Then open:
 * **ERPNext desk:** http://localhost:8080, log in as **Administrator** / **admin**
 * **POSNext:** http://localhost:8080/pos

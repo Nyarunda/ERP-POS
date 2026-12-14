@@ -2,7 +2,7 @@
 # Based on frappe_docker's pwd.yml (MIT, Frappe Technologies).
 #
 #   docker compose -f docker/compose.yaml up -d --build
-#   open http://localhost:8080  (Administrator / admin)
+#   open http://localhost:8080  (Administrator / admin); set HTTP_PORT to use another port
 #
 # For local testing only: passwords are fixed and the site is plain HTTP.
 
@@ -121,7 +121,8 @@ services:
       PROXY_READ_TIMEOUT: 120
       CLIENT_MAX_BODY_SIZE: 50m
     ports:
-      - "8080:8080"
+      # change with HTTP_PORT, e.g. on Windows if 8080 is reserved: $env:HTTP_PORT=8088
+      - "${HTTP_PORT:-8080}:8080"
     depends_on:
       - backend
       - websocket
