@@ -1,4 +1,4 @@
 [
-  { "url": "https://github.com/frappe/erpnext", "branch": "version-15" },
+  { "url": "https://github.com/frappe/erpnext", "branch": "v15.129.0" },
   { "url": "https://github.com/BrainWise-DEV/POSNext", "branch": "version-15" }
 ]

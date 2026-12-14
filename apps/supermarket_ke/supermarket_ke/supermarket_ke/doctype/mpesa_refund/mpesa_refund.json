@@ -1,0 +1,198 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "format:MPR-{#####}",
+ "creation": "2026-12-14 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 0,
+ "engine": "InnoDB",
+ "field_order": [
+  "status",
+  "amount",
+  "customer_name",
+  "msisdn",
+  "col_a",
+  "mpesa_till",
+  "original_receipts",
+  "invoice_doctype",
+  "return_invoice",
+  "original_invoice",
+  "refund_section",
+  "refund_method",
+  "refund_reference",
+  "col_b",
+  "refunded_by",
+  "refunded_on",
+  "notes"
+ ],
+ "fields": [
+  {
+   "default": "Pending",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Pending\nRefunded\nCancelled"
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Amount to Refund",
+   "read_only": 1
+  },
+  {
+   "fieldname": "customer_name",
+   "fieldtype": "Data",
+   "label": "Customer",
+   "read_only": 1
+  },
+  {
+   "fieldname": "msisdn",
+   "fieldtype": "Data",
+   "label": "Phone (as received)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_a",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "mpesa_till",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Till",
+   "options": "Mpesa Till",
+   "read_only": 1
+  },
+  {
+   "fieldname": "original_receipts",
+   "fieldtype": "Small Text",
+   "label": "Original M-Pesa Receipts",
+   "read_only": 1
+  },
+  {
+   "fieldname": "invoice_doctype",
+   "fieldtype": "Link",
+   "hidden": 1,
+   "label": "Invoice Type",
+   "options": "DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "return_invoice",
+   "fieldtype": "Dynamic Link",
+   "in_list_view": 1,
+   "label": "Return Invoice",
+   "options": "invoice_doctype",
+   "read_only": 1
+  },
+  {
+   "fieldname": "original_invoice",
+   "fieldtype": "Dynamic Link",
+   "label": "Original Invoice",
+   "options": "invoice_doctype",
+   "read_only": 1
+  },
+  {
+   "fieldname": "refund_section",
+   "fieldtype": "Section Break",
+   "label": "Refund"
+  },
+  {
+   "fieldname": "refund_method",
+   "fieldtype": "Select",
+   "label": "Refund Method",
+   "mandatory_depends_on": "eval:doc.status=='Refunded'",
+   "options": "\nM-Pesa Reversal\nM-Pesa B2C\nCash\nOther"
+  },
+  {
+   "description": "Reversal / B2C transaction code",
+   "fieldname": "refund_reference",
+   "fieldtype": "Data",
+   "label": "Refund Reference",
+   "mandatory_depends_on": "eval:doc.status=='Refunded' && doc.refund_method && doc.refund_method.indexOf('M-Pesa')===0"
+  },
+  {
+   "fieldname": "col_b",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "refunded_by",
+   "fieldtype": "Link",
+   "label": "Refunded By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "refunded_on",
+   "fieldtype": "Datetime",
+   "label": "Refunded On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "issingle": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-12-14 17:10:00.000000",
+ "modified_by": "Administrator",
+ "module": "Supermarket KE",
+ "name": "Mpesa Refund",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts User",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "email": 1,
+   "export": 0,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales User"
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

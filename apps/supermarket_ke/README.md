@@ -117,6 +117,23 @@ Tested with BrainWise POSNext (`version-15` branch) on ERPNext v15, in a real br
 * **eTIMS:** POSNext creates Sales Invoices with *Update Stock* on, which is what `kenya_compliance` needs to sign each receipt. POSNext prints straight after submitting, so the CU number may only appear on a reprint.
 * **Receipt:** set *Supermarket Receipt* as the POS Profile print format.
 
+## Reconciliation, refunds and callback security
+
+* **M-Pesa Till Reconciliation** (Script Report). Lists money received on a till in a time window, which sale used each payment and the cashier. It totals money not yet used and **M-Pesa on sales without a receipt**, which should be 0.
+* **Mpesa Refund**. Returning a sale paid by M-Pesa, with an M-Pesa refund line, creates a *Pending* refund carrying the original receipt code and payer. An accountant sends the money back, then marks it *Refunded* with the method and reference. Cancelling the return cancels the refund.
+* **Callback security** (on the Mpesa Till):
+  * *Check Caller IP*: Off / Log only / Block, checked against an editable list of Safaricom ranges.
+  * *Proxies in Front of ERPNext*: tells the app which `X-Forwarded-For` entry to trust, so a forged header can't get through.
+  * **Regenerate Callback Token** button.
+* **Simulate Payment (Sandbox)**. On a Sandbox till, this asks Safaricom's sandbox to send a real C2B notification to your callback URL.
+* **Cashier permission**. On migrate, the *POSNext Cashier* role gets "select" (not read) access to Account. Without it, ERPNext v15.12x refuses to create a sale for a cashier.
+
+## Tests
+
+* `bench --site <site> execute supermarket_ke.tests.smoke.run`: end-to-end checks on demo data, rolled back afterwards. Run `supermarket_ke.demo.setup` first.
+* `python -m pytest supermarket_ke/tests/test_scale_parser.py`: barcode parser tests, no bench needed.
+* `node supermarket_ke/tests/js/test_builtin_pos.js`: tests the built-in POS script against stand-in ERPNext classes.
+
 ## Development notes
 
 * POS customisation is in `public/js/pos_supermarket_ke.js`. It loads on the Point of Sale page through `page_js` and wraps methods on ERPNext's POS classes: `ItemSelector.set_search_value` / `filter_items`, `Controller.on_cart_update`, `Payment.render_payment_mode_dom` and `PastOrderSummary.print_receipt`. It was checked against ERPNext `version-15` and `version-16` branches as of December 2026. Recheck it after major ERPNext upgrades.

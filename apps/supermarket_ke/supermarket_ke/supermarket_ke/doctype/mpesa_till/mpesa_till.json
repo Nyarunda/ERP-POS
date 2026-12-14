@@ -25,6 +25,11 @@
   "callback_base_url",
   "callback_token",
   "callback_urls_html",
+  "security_section",
+  "callback_ip_check",
+  "callback_allowed_ips",
+  "col_s",
+  "proxy_hops",
   "rules_section",
   "enforce_receipts",
   "claim_window_minutes",
@@ -147,6 +152,38 @@
    "label": "Callback URLs"
   },
   {
+   "collapsible": 1,
+   "fieldname": "security_section",
+   "fieldtype": "Section Break",
+   "label": "Callback Security"
+  },
+  {
+   "default": "Off",
+   "description": "Log only: accept but record callbacks from unknown IPs in the Error Log. Block: reject them. Switch to Block only after Log only shows no false alarms.",
+   "fieldname": "callback_ip_check",
+   "fieldtype": "Select",
+   "label": "Check Caller IP",
+   "options": "Off\nLog only\nBlock"
+  },
+  {
+   "default": "196.201.212.0/24\n196.201.213.0/24\n196.201.214.0/24",
+   "description": "One IP or CIDR range per line. Defaults are community-documented Safaricom ranges: confirm against your logs.",
+   "fieldname": "callback_allowed_ips",
+   "fieldtype": "Small Text",
+   "label": "Allowed IPs / Ranges"
+  },
+  {
+   "fieldname": "col_s",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "1",
+   "description": "1 for the Docker nginx alone; 2 if an HTTPS proxy (Caddy, Traefik, Cloudflare) sits in front of it.",
+   "fieldname": "proxy_hops",
+   "fieldtype": "Int",
+   "label": "Proxies in Front of ERPNext"
+  },
+  {
    "fieldname": "rules_section",
    "fieldtype": "Section Break",
    "label": "POS Rules"
@@ -180,7 +217,7 @@
  "issingle": 0,
  "istable": 0,
  "links": [],
- "modified": "2026-12-14 12:00:00.000000",
+ "modified": "2026-12-14 17:10:00.000000",
  "modified_by": "Administrator",
  "module": "Supermarket KE",
  "name": "Mpesa Till",

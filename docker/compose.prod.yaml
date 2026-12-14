@@ -1,0 +1,93 @@
+# Production overrides: HTTPS (Caddy + Let's Encrypt), real passwords, no demo data, daily backups.
+#
+#   cp docker/.env.example docker/.env     # then edit it
+#   docker compose -f docker/compose.yaml -f docker/compose.prod.yaml --env-file docker/.env build
+#   docker compose -f docker/compose.yaml -f docker/compose.prod.yaml --env-file docker/.env up -d
+#
+# The server needs ports 80 and 443 open and SITE_NAME's DNS pointing at it.
+# On each Mpesa Till set "Proxies in Front of ERPNext" to 2 (Caddy + nginx).
+
+services:
+  db:
+    restart: always
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in docker/.env}
+
+  create-site:
+    command:
+      - >
+        wait-for-it -t 120 db:3306; wait-for-it -t 120 redis-cache:6379; wait-for-it -t 120 redis-queue:6379;
+        export start=`date +%s`;
+        until [[ -n `grep -hs ^ sites/common_site_config.json | jq -r ".db_host // empty"` ]] && [[ -n `grep -hs ^ sites/common_site_config.json | jq -r ".redis_cache // empty"` ]];
+        do sleep 5; if (( `date +%s`-start > 180 )); then echo "common_site_config.json not ready"; exit 1; fi; done;
+        if [ -d "sites/$$SITE_NAME" ]; then
+          echo "Site $$SITE_NAME exists, running migrate"; bench --site "$$SITE_NAME" migrate;
+        else
+          bench new-site --mariadb-user-host-login-scope='%' --admin-password="$$ADMIN_PASSWORD" --db-root-username=root --db-root-password="$$DB_ROOT_PASSWORD" --install-app erpnext --install-app pos_next --install-app supermarket_ke --install-app barcode_resolver --set-default "$$SITE_NAME";
+        fi;
+    environment:
+      SITE_NAME: ${SITE_NAME:?set SITE_NAME in docker/.env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in docker/.env}
+      DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in docker/.env}
+
+  frontend:
+    restart: always
+    ports: !reset []
+    environment:
+      FRAPPE_SITE_NAME_HEADER: ${SITE_NAME}
+      UPSTREAM_REAL_IP_ADDRESS: 0.0.0.0/0
+
+  backend:
+    restart: always
+  websocket:
+    restart: always
+  queue-long:
+    restart: always
+  queue-short:
+    restart: always
+  scheduler:
+    restart: always
+  redis-queue:
+    restart: always
+  redis-cache:
+    restart: always
+
+  https:
+    image: caddy:2-alpine
+    restart: always
+    networks:
+      - erp_pos
+    command: ["caddy", "reverse-proxy", "--from", "${SITE_NAME}", "--to", "frontend:8080"]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data
+    depends_on:
+      - frontend
+
+  backup:
+    image: erp-pos:local
+    pull_policy: never
+    restart: always
+    networks:
+      - erp_pos
+    volumes:
+      - sites:/home/frappe/frappe-bench/sites
+      - logs:/home/frappe/frappe-bench/logs
+    entrypoint: ["bash", "-c"]
+    command:
+      - >
+        while true; do
+          sleep $${BACKUP_INTERVAL_SECONDS:-86400};
+          bench --site all backup --with-files && find sites/*/private/backups -type f -mtime +$${BACKUP_KEEP_DAYS:-7} -delete;
+        done
+    environment:
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
+    depends_on:
+      create-site:
+        condition: service_completed_successfully
+
+volumes:
+  caddy-data:

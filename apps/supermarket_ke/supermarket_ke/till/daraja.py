@@ -119,3 +119,24 @@ def stk_push(till, phone, amount, reference=None):
 			"TransactionDesc": "POS sale",
 		},
 	)
+
+
+SANDBOX_TEST_MSISDN = "254708374149"  # Safaricom's documented sandbox test number
+
+
+def simulate_c2b(till, amount, msisdn=None, bill_ref="TEST"):
+	"""Sandbox only: ask Safaricom to send a C2B payment to this till's callback URL."""
+	if till.environment != "Sandbox":
+		frappe.throw(_("Simulation only works on a Sandbox till"))
+	version = till.c2b_api_version or "v2"
+	return _post(
+		till,
+		f"/mpesa/c2b/{version}/simulate",
+		{
+			"ShortCode": till.business_shortcode,
+			"CommandID": till.transaction_type,
+			"Amount": int(amount),
+			"Msisdn": msisdn or SANDBOX_TEST_MSISDN,
+			"BillRefNumber": bill_ref if till.transaction_type == "CustomerPayBillOnline" else "",
+		},
+	)

@@ -172,9 +172,33 @@ def setup():
 		ps.tax_inclusive = 1
 		ps.save(ignore_permissions=True)
 
+	_cashier()
 	frappe.db.commit()
 	print(f"Demo ready: company {COMPANY}, POS Profile '{PROFILE}', till '{TILL}' (Sandbox).")
+	print(f"Cashier login: {CASHIER_EMAIL} (password in supermarket_ke/demo.py; demo only).")
 	print("Scale labels to try: 2100123007356 (0.735 kg tomatoes), 2200045004508 (KES 450 of mince).")
+
+
+CASHIER_EMAIL = "cashier@duka.test"
+CASHIER_PASSWORD = "Cashier@2026"  # demo/test only; real cashiers set their own
+
+
+def _cashier():
+	"""A till login with POSNext's cashier role only (no desk admin rights)."""
+	role = "POSNext Cashier" if frappe.db.exists("Role", "POSNext Cashier") else "Sales User"
+	if not frappe.db.exists("User", CASHIER_EMAIL):
+		user = frappe.get_doc(
+			{"doctype": "User", "email": CASHIER_EMAIL, "first_name": "Jane", "last_name": "Cashier",
+			 "send_welcome_email": 0, "roles": [{"role": role}]}
+		)
+		user.insert(ignore_permissions=True)
+		from frappe.utils.password import update_password
+
+		update_password(CASHIER_EMAIL, CASHIER_PASSWORD)
+	profile = frappe.get_doc("POS Profile", PROFILE)
+	if not any(u.user == CASHIER_EMAIL for u in profile.applicable_for_users):
+		profile.append("applicable_for_users", {"user": CASHIER_EMAIL})
+		profile.save(ignore_permissions=True)
 
 
 def pay(amount, name="TEST CUSTOMER"):

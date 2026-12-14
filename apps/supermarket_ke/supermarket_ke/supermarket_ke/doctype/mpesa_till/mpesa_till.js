@@ -18,6 +18,34 @@ frappe.ui.form.on("Mpesa Till", {
 					)
 			)
 		);
+		frm.add_custom_button(
+			__("Regenerate Callback Token"),
+			() =>
+				frappe.confirm(
+					__("Old callback addresses stop working immediately. You must Register C2B URLs again. Continue?"),
+					() => frm.call("regenerate_callback_token").then((r) => {
+						frm.reload_doc();
+						frappe.msgprint(r.message);
+					})
+				),
+			__("Security")
+		);
+		if (frm.doc.environment === "Sandbox") {
+			frm.add_custom_button(__("Simulate Payment (Sandbox)"), () =>
+				frappe.prompt(
+					{ fieldname: "amount", label: __("Amount (KES)"), fieldtype: "Int", default: 10, reqd: 1 },
+					(v) =>
+						frm.call("simulate_payment", { amount: v.amount }).then((r) =>
+							frappe.msgprint({
+								title: __("Safaricom sandbox response"),
+								message: `<pre>${frappe.utils.escape_html(JSON.stringify(r.message, null, 2))}</pre>
+								<p>${__("If accepted, the payment should appear under Mpesa Till Payment within a few seconds.")}</p>`,
+							})
+						),
+					__("Simulate a customer payment")
+				)
+			);
+		}
 		frm.call("get_callback_urls").then((r) => {
 			const urls = r.message || {};
 			const rows = Object.entries(urls)

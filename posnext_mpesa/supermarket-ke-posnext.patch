@@ -1,3 +1,17 @@
+diff --git a/POS/index.html b/POS/index.html
+index ff93a7a..2d540d0 100644
+--- a/POS/index.html
++++ b/POS/index.html
+@@ -14,9 +14,6 @@
+   <meta name="apple-mobile-web-app-title" content="POSNext" />
+   <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%234F46E5' d='M20 7h-4V4c0-1.1-.9-2-2-2h-4c-1.1 0-2 .9-2 2v3H4c-1.1 0-2 .9-2 2v11c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2zM10 4h4v3h-4V4zm10 16H4V9h16v11z'/></svg>" />
+   <title>POSNext</title>
+-  <!-- Nexus demo countdown: production pos.html loads hashed assets after boot -->
+-  <link rel="stylesheet" href="/assets/nexus_demo/css/demo_countdown_banner.bundle.css" onerror="this.remove()" />
+-  <script src="/assets/nexus_demo/js/demo_countdown_banner.bundle.js" onerror="this.remove()"></script>
+ </head>
+ 
+ <body>
 diff --git a/POS/src/components/sale/ItemSelectionDialog.vue b/POS/src/components/sale/ItemSelectionDialog.vue
 index 68e63ef..1d49d8b 100644
 --- a/POS/src/components/sale/ItemSelectionDialog.vue
@@ -554,3 +568,114 @@ index 34b2258..e9d4118 100644
  			}));
  	}
  
+diff --git a/POS/src/composables/useSearchInput.js b/POS/src/composables/useSearchInput.js
+index 833fdef..48f1a1d 100644
+--- a/POS/src/composables/useSearchInput.js
++++ b/POS/src/composables/useSearchInput.js
+@@ -26,8 +26,23 @@ import { QueuedMutex } from "@/utils/mutex";
+ export function useSearchInput({ itemStore, onItemFound, showWarning, isAnyDialogOpen }) {
+ 	// --- Reactive state (exposed) ---
+ 	const searchInputRef = ref(null);
+-	const scannerEnabled = ref(false);
+-	const autoAddEnabled = ref(false);
++	// Supermarket KE: scanner + auto-add default ON (scale labels go straight into the cart); choice is remembered
++	const _skeStored = (() => {
++		try {
++			return localStorage.getItem("ske_auto_add");
++		} catch {
++			return null;
++		}
++	})();
++	const scannerEnabled = ref(_skeStored !== "0");
++	const autoAddEnabled = ref(_skeStored !== "0");
++	watch(autoAddEnabled, (v) => {
++		try {
++			localStorage.setItem("ske_auto_add", v ? "1" : "0");
++		} catch {
++			/* private mode */
++		}
++	});
+ 
+ 	// --- Internal (non-reactive) ---
+ 	let autoSearchTimer = null;
+diff --git a/POS/src/utils/printInvoice.js b/POS/src/utils/printInvoice.js
+index 2a4898b..3da5e92 100644
+--- a/POS/src/utils/printInvoice.js
++++ b/POS/src/utils/printInvoice.js
+@@ -381,12 +381,44 @@ async function resolvePrintSettings(posProfile, printFormat, letterhead) {
+  * The page includes trigger_print=1 so the OS print dialog appears automatically.
+  * Falls back to the hardcoded receipt template if the popup is blocked.
+  */
++// Supermarket KE: hold printing until KRA eTIMS has signed the invoice (CU number + QR on the slip).
++// Server side: supermarket_ke.etims.etims_status. Does nothing if supermarket_ke or kenya_compliance is absent.
++async function waitForEtims(doctype, name) {
++	if (!name || isLocalOnlyInvoiceName(name) || (doctype && doctype !== "Sales Invoice")) return;
++	let status;
++	try {
++		status = await call("supermarket_ke.etims.etims_status", { doctype: "Sales Invoice", name });
++	} catch {
++		return;
++	}
++	if (!status?.applicable || !status.wait || status.submitted) return;
++	const deadline = Date.now() + (status.wait_seconds || 8) * 1000;
++	while (Date.now() < deadline) {
++		await new Promise((r) => setTimeout(r, 1000));
++		try {
++			status = await call("supermarket_ke.etims.etims_status", { doctype: "Sales Invoice", name });
++		} catch {
++			return;
++		}
++		if (status?.submitted) return;
++	}
++	log.warn("eTIMS not confirmed in time; printing without CU details", name);
++}
++
+ export async function printInvoice(invoiceData, printFormat = null, letterhead = null) {
+ 	try {
+ 		if (!invoiceData?.name) throw new Error("Invalid invoice data");
+ 
+ 		invoiceData = await hydrateLocalOnlyInvoice(invoiceData);
+ 
++		// Supermarket KE: honour the POS Profile's print format (e.g. "Supermarket Receipt")
++		if (!printFormat && invoiceData.pos_profile && !isLocalOnlyInvoiceName(invoiceData.name)) {
++			const settings = await resolvePrintSettings(invoiceData.pos_profile, null, letterhead);
++			printFormat = settings.printFormat;
++			letterhead = settings.letterhead;
++		}
++		await waitForEtims(invoiceData.doctype, invoiceData.name);
++
+ 		// Pending offline / local IDs are not in ERPNext — use embedded receipt HTML.
+ 		if (isLocalOnlyInvoiceName(invoiceData.name)) {
+ 			if (invoiceData.items?.length > 0) return printInvoiceCustom(invoiceData);
+@@ -447,6 +479,7 @@ export async function printInvoiceByName(invoiceName, printFormat = null, letter
+ 	});
+ 	if (!invoiceDoc) throw new Error("Invoice not found");
+ 
++	await waitForEtims(invoiceDoc.doctype, invoiceDoc.name);
+ 	const settings = await resolvePrintSettings(invoiceDoc.pos_profile, printFormat, letterhead);
+ 	return printInvoice(invoiceDoc, settings.printFormat, settings.letterhead);
+ }
+@@ -540,6 +573,11 @@ export async function printWithSilentFallback(invoiceData, printFormat = null) {
+ 	}
+ 
+ 	try {
++		// Supermarket KE: eTIMS signature + POS Profile print format for silent (QZ Tray) printing too
++		await waitForEtims(invoiceData.doctype, invoiceName);
++		if (!printFormat && invoiceData.pos_profile) {
++			printFormat = (await resolvePrintSettings(invoiceData.pos_profile, null, null)).printFormat;
++		}
+ 		await silentPrintInvoice(invoiceName, printFormat);
+ 		return { method: "silent", success: true };
+ 	} catch (err) {
+diff --git a/pos_next/api/pos_profile.py b/pos_next/api/pos_profile.py
+index 3ac2f2c..d5251b7 100644
+--- a/pos_next/api/pos_profile.py
++++ b/pos_next/api/pos_profile.py
+@@ -3,6 +3,7 @@
+ 
+ 
+ import frappe
++from frappe.utils import cint  # Supermarket KE: missing import (get_receivable_accounts crashed)
+ from frappe import _
+ 
+ from pos_next.api.utilities import _parse_list_parameter, check_user_company

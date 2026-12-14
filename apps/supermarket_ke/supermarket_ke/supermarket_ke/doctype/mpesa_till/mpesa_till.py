@@ -37,6 +37,18 @@ class MpesaTill(Document):
 		return _("Connected to Daraja ({0})").format(self.environment)
 
 	@frappe.whitelist()
+	def regenerate_callback_token(self):
+		frappe.only_for(("System Manager", "Accounts Manager"))
+		self.callback_token = frappe.generate_hash(length=32)
+		self.save()
+		return _("New token saved. Click Register C2B URLs so Safaricom uses the new addresses.")
+
+	@frappe.whitelist()
+	def simulate_payment(self, amount=10):
+		frappe.only_for(("System Manager", "Accounts Manager"))
+		return daraja.simulate_c2b(self, amount)
+
+	@frappe.whitelist()
 	def register_c2b_urls(self):
 		frappe.only_for(("System Manager", "Accounts Manager"))
 		return daraja.register_c2b_urls(self)

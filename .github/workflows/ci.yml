@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 1" # Mondays 06:00 Nairobi: catch POSNext changes early
+
+jobs:
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Barcode parser tests
+        run: |
+          pip install pytest
+          cd apps/supermarket_ke && python -m pytest -q supermarket_ke/tests/test_scale_parser.py
+      - name: Built-in POS script tests
+        run: node apps/supermarket_ke/supermarket_ke/tests/js/test_builtin_pos.js
+      - name: Syntax checks
+        run: |
+          python -m compileall -q apps
+          for f in $(git ls-files '*.js'); do node --check "$f"; done
+          for f in $(git ls-files '*.json'); do python -m json.tool "$f" > /dev/null; done
+          docker compose -f docker/compose.yaml config -q
+          cp docker/.env.example docker/.env && docker compose -f docker/compose.yaml -f docker/compose.prod.yaml --env-file docker/.env config -q
+
+  posnext-patch:
+    name: POSNext patch applies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pinned commit (must pass)
+        run: |
+          COMMIT=$(sed -n 's/^ARG POSNEXT_COMMIT=//p' docker/Dockerfile)
+          git clone -q --depth 1 --branch version-15 https://github.com/BrainWise-DEV/POSNext pn
+          git -C pn fetch -q --depth 1 origin "$COMMIT" && git -C pn checkout -q "$COMMIT"
+          git -C pn apply --check "$PWD/posnext_mpesa/supermarket-ke-posnext.patch"
+      - name: Latest POSNext version-15 (early warning)
+        continue-on-error: true
+        run: |
+          git clone -q --depth 1 --branch version-15 https://github.com/BrainWise-DEV/POSNext latest
+          echo "Latest version-15: $(git -C latest log -1 --format='%h %cd' --date=short)"
+          if ! git -C latest apply --check "$PWD/posnext_mpesa/supermarket-ke-posnext.patch"; then
+            echo "::warning::The POSNext patch no longer applies to the latest version-15 branch. Update it before moving the pin."
+            exit 1
+          fi
+
+  docker:
+    name: Docker build + smoke test
+    runs-on: ubuntu-latest
+    needs: [unit, posnext-patch]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker compose -f docker/compose.yaml build
+      - name: Start stack
+        run: docker compose -f docker/compose.yaml up -d
+      - name: Wait for site creation + demo data
+        run: |
+          cid=$(docker compose -f docker/compose.yaml ps -aq create-site)
+          for i in $(seq 1 300); do
+            [ "$(docker inspect -f '{{.State.Status}}' "$cid")" = "exited" ] && break
+            sleep 5
+          done
+          docker compose -f docker/compose.yaml logs create-site | tail -20
+          test "$(docker inspect -f '{{.State.ExitCode}}' "$cid")" = "0"
+      - name: Smoke test
+        run: docker compose -f docker/compose.yaml exec -T backend bench --site frontend execute supermarket_ke.tests.smoke.run
+      - name: Pages respond
+        run: |
+          for path in /api/method/ping /pos /login; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: frontend" "http://localhost:8080$path")
+            echo "$path -> $code"; test "$code" = "200"
+          done
+          curl -s -H "Host: frontend" http://localhost:8080/pos | grep -o '/assets/pos_next/pos/assets/index-[^"]*\.js' | head -1 | \
+            xargs -I{} curl -sf -o /dev/null -H "Host: frontend" "http://localhost:8080{}" && echo "POSNext bundle served"
+      - name: Logs on failure
+        if: failure()
+        run: docker compose -f docker/compose.yaml logs --tail=200

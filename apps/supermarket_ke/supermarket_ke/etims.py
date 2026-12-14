@@ -17,7 +17,10 @@ def etims_status(doctype, name):
 	)
 	if not values:
 		return {"applicable": 0}
+	settings = frappe.get_cached_doc("Supermarket POS Settings")
 	return {
 		"applicable": int(doctype == "Sales Invoice" and not cint(values.custom_defer_etims_submission)),
 		"submitted": cint(values.custom_successfully_submitted),
+		"wait": cint(settings.wait_for_etims),
+		"wait_seconds": cint(settings.etims_wait_seconds) or 8,
 	}

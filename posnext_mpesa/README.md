@@ -13,13 +13,21 @@ The chosen receipt codes are saved on the M-Pesa payment row. The `supermarket_k
 * the codes add up to the M-Pesa amount;
 * no code is used twice.
 
-The same patch also fixes a POSNext bug. The unit-of-measure dialog rounded weighed quantities to whole numbers, so 0.75 kg was charged as 1 kg.
+The same patch also:
+* fixes weighed quantities being rounded to whole numbers in the unit-of-measure dialog, which charged 0.75 kg as 1 kg;
+* turns **scanner + auto-add on by default**, so scale labels go straight into the cart (each till remembers the cashier's choice);
+* **prints with the POS Profile's print format** (e.g. *Supermarket Receipt*). POSNext otherwise used its own format right after a sale;
+* **waits for KRA eTIMS** to sign the invoice before printing, up to the time set in *Supermarket POS Settings*. The CU number and QR code then appear on the slip. This works with silent (QZ Tray) printing too;
+* removes BrainWise's demo-banner links, which failed to load on every page;
+* fixes a missing import in POSNext's `get_receivable_accounts`, which crashed "Pay on Receivable Account".
 
-Tested on ERPNext v15 with POSNext `version-15` (commit 4314b03, June 2026) in a real browser:
+Tested on ERPNext v15.129.0 with POSNext `version-15` (commit 4314b03, June 2026) in a real browser, as a cashier with only the POSNext Cashier role:
 * a scale label added 0.75 kg;
 * the M-Pesa dialog worked, including auto-select;
 * a fake code was rejected;
-* a split M-Pesa + cash sale went through, and receipts were marked as used.
+* a split M-Pesa + cash sale went through, and receipts were marked as used;
+* printing waited for the eTIMS signature and used the Supermarket Receipt format;
+* an offline sale with a made-up code was refused by the server when it synced. It stays in that till's offline queue for a supervisor.
 
 ## Install
 
@@ -37,5 +45,5 @@ Run it again after every POSNext update. If the patch no longer applies, POSNext
 1. **Mpesa Till**: set it up and link it to each POS Profile, as described in the supermarket_ke README.
 2. **POS Profile → Payments**: include the till's Mode of Payment (e.g. *M-Pesa*).
 3. **POSNext POS Settings** for the profile: tick **Tax Inclusive**. POSNext ignores the inclusive flag on the tax template and would otherwise add 16% VAT on top of shelf prices.
-4. **Scale labels**: install the `barcode_resolver` bridge app. In POSNext's item search, switch on **auto-add** so scanned labels go straight into the cart.
+4. **Scale labels**: install the `barcode_resolver` bridge app. Auto-add is on by default.
 5. **Offline**: codes typed while offline are checked when POSNext syncs the sale. If a code is wrong, the sale appears in POSNext's failed/offline invoices list for a supervisor to fix.

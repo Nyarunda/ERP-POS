@@ -24,6 +24,53 @@ def _payload():
 	return data or {}
 
 
+def caller_ip(till):
+	"""The address that connected to our own proxy chain.
+
+	X-Forwarded-For's first entry can be forged by the caller, so count back from the
+	end by the number of proxies we run (proxy_hops: 1 = Docker nginx only)."""
+	request = frappe.request
+	hops = max(cint(till.get("proxy_hops") or 1), 1)
+	forwarded = [p.strip() for p in (request.headers.get("X-Forwarded-For") or "").split(",") if p.strip()]
+	if len(forwarded) >= hops:
+		return forwarded[-hops]
+	return request.remote_addr or ""
+
+
+def ip_allowed(ip, allowed_text):
+	import ipaddress
+
+	try:
+		addr = ipaddress.ip_address(ip)
+	except ValueError:
+		return False
+	for line in (allowed_text or "").replace(",", "\n").splitlines():
+		line = line.strip()
+		if not line:
+			continue
+		try:
+			if addr in ipaddress.ip_network(line, strict=False):
+				return True
+		except ValueError:
+			continue
+	return False
+
+
+def _ip_check_fails(till, endpoint):
+	"""True when the request must be rejected."""
+	mode = till.get("callback_ip_check") or "Off"
+	if mode == "Off":
+		return False
+	ip = caller_ip(till)
+	if ip_allowed(ip, till.callback_allowed_ips):
+		return False
+	frappe.log_error(
+		title=f"M-Pesa callback from unexpected IP {ip}",
+		message=f"Till {till.name}, endpoint {endpoint}, mode {mode}. Add the IP to the till's allowed list if it is Safaricom.",
+	)
+	return mode == "Block"
+
+
 def _till_from_token(token):
 	# Safaricom posts JSON; Frappe then builds form_dict from the body only, so read ?t= from the URL too
 	token = token or (frappe.request and frappe.request.args.get("t"))
@@ -90,7 +137,7 @@ def record_payment(till, trans_id, amount, trans_time, source, msisdn=None, cust
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 def c2b_validate(t=None, **kwargs):
 	till = _till_from_token(t)
-	if not till:
+	if not till or _ip_check_fails(till, "c2b_validate"):
 		return _json_response({"ResultCode": "C2B00016", "ResultDesc": "Rejected"})
 	return _json_response({"ResultCode": "0", "ResultDesc": "Accepted"})
 
@@ -100,6 +147,9 @@ def c2b_confirm(t=None, **kwargs):
 	till = _till_from_token(t)
 	if not till:
 		return _json_response({"ResultCode": 1, "ResultDesc": "Unknown till"}, status=403)
+	if _ip_check_fails(till, "callback"):
+		frappe.db.commit()  # keep the Error Log entry
+		return _json_response({"ResultCode": 1, "ResultDesc": "Forbidden"}, status=403)
 	d = _payload()
 	try:
 		name = " ".join(filter(None, [d.get("FirstName"), d.get("MiddleName"), d.get("LastName")])).strip()
@@ -127,6 +177,9 @@ def stk_result(t=None, **kwargs):
 	till = _till_from_token(t)
 	if not till:
 		return _json_response({"ResultCode": 1, "ResultDesc": "Unknown till"}, status=403)
+	if _ip_check_fails(till, "callback"):
+		frappe.db.commit()  # keep the Error Log entry
+		return _json_response({"ResultCode": 1, "ResultDesc": "Forbidden"}, status=403)
 	d = _payload()
 	try:
 		cb = (d.get("Body") or {}).get("stkCallback") or {}

@@ -16,10 +16,10 @@ def parse_codes(value):
 	return seen
 
 
-def _till_for(doc):
+def _till_for(doc, allow_return=False):
 	if doc.doctype == "Sales Invoice" and (not doc.get("is_pos") or doc.get("is_consolidated")):
 		return None
-	if doc.get("is_return") or not doc.get("pos_profile"):
+	if (doc.get("is_return") and not allow_return) or not doc.get("pos_profile"):
 		return None
 	till_name = frappe.db.get_value("POS Profile", doc.pos_profile, "mpesa_till")
 	if not till_name:
@@ -92,6 +92,9 @@ def validate(doc, method=None):
 
 
 def on_submit(doc, method=None):
+	if doc.get("is_return"):
+		_create_refund(doc)
+		return
 	till = _till_for(doc)
 	codes = invoice_codes(doc)
 	if not till or not codes:
@@ -122,7 +125,51 @@ def on_submit(doc, method=None):
 		)
 
 
+def _create_refund(doc):
+	"""A return that pays money back on the M-Pesa mode creates a Pending Mpesa Refund."""
+	till = _till_for(doc, allow_return=True)
+	if not till:
+		return
+	refund = -sum(flt(p.amount) for p in doc.get("payments") or [] if p.mode_of_payment == till.mode_of_payment)
+	if refund <= TOLERANCE:
+		return
+	codes, customer, msisdn = [], None, None
+	if doc.get("return_against") and frappe.db.exists(doc.doctype, doc.return_against):
+		codes = invoice_codes(frappe.get_doc(doc.doctype, doc.return_against))
+		if codes:
+			first = frappe.db.get_value("Mpesa Till Payment", codes[0], ["customer_name", "msisdn"], as_dict=True)
+			if first:
+				customer, msisdn = first.customer_name, first.msisdn
+	frappe.get_doc(
+		{
+			"doctype": "Mpesa Refund",
+			"status": "Pending",
+			"amount": refund,
+			"mpesa_till": till.name,
+			"customer_name": customer or doc.get("customer_name"),
+			"msisdn": msisdn,
+			"original_receipts": ", ".join(codes),
+			"invoice_doctype": doc.doctype,
+			"return_invoice": doc.name,
+			"original_invoice": doc.get("return_against"),
+		}
+	).insert(ignore_permissions=True)
+	frappe.msgprint(
+		_("M-Pesa refund of {0} is pending. An accountant must send it back and mark it Refunded.").format(
+			frappe.format_value(refund, {"fieldtype": "Currency"})
+		),
+		indicator="orange",
+		alert=True,
+	)
+
+
 def on_cancel(doc, method=None):
+	if doc.get("is_return"):
+		for name in frappe.get_all(
+			"Mpesa Refund", filters={"return_invoice": doc.name, "status": "Pending"}, pluck="name"
+		):
+			frappe.db.set_value("Mpesa Refund", name, "status", "Cancelled")
+		return
 	for name in frappe.get_all(
 		"Mpesa Till Payment",
 		filters={"against_doctype": doc.doctype, "against_invoice": doc.name, "status": "Claimed"},

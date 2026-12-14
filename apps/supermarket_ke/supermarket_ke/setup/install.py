@@ -70,6 +70,27 @@ def after_migrate():
 	create_custom_fields(CUSTOM_FIELDS, update=True)
 	_default_scale_rules()
 	_weighable_kg()
+	_cashier_can_select_accounts()
+
+
+def _cashier_can_select_accounts():
+	"""POSNext cashiers cannot complete a sale on ERPNext v15.12x without this.
+
+	ERPNext's get_party_account() checks "select" permission on the customer's
+	receivable account and ignores POSNext's ignore_account_permission flag. "Select"
+	lets the role pick an account in a link field; it does not let them open or
+	read the chart of accounts. add_permission() copies the standard rules first,
+	so other roles keep their access."""
+	role = "POSNext Cashier"
+	if not frappe.db.exists("Role", role):
+		return
+	from frappe.permissions import add_permission, update_permission_property
+
+	if not frappe.db.exists("Custom DocPerm", {"parent": "Account", "role": role, "permlevel": 0}):
+		add_permission("Account", role, 0)
+		# add_permission grants read by default; cashiers only need select
+		update_permission_property("Account", role, 0, "read", 0)
+	update_permission_property("Account", role, 0, "select", 1)
 
 
 def _default_scale_rules():

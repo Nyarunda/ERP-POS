@@ -7,7 +7,7 @@
 | `posnext_mpesa` | Patch for POSNext. It adds an M-Pesa dialog to the payment screen and fixes weighed quantities being rounded to whole kilograms. |
 | `docker` | Image and Compose files to run everything locally. |
 
-Stack: ERPNext **v15** with POSNext `version-15`. For KRA eTIMS, add Navari's [kenya-compliance](https://github.com/navariltd/kenya-compliance) app (see below).
+Stack (pinned, tested together): **Frappe v15.130.1**, **ERPNext v15.129.0**, **POSNext** `version-15` at commit `4314b03`. For KRA eTIMS, add Navari's [kenya-compliance](https://github.com/navariltd/kenya-compliance) app (see below).
 
 ## Run locally with Docker
 
@@ -43,7 +43,7 @@ and use that port in the addresses below.
 
 Then open:
 * **ERPNext desk:** http://localhost:8080, log in as **Administrator** / **admin**
-* **POSNext:** http://localhost:8080/pos
+* **POSNext:** http://localhost:8080/pos, log in as Administrator, or as the demo cashier **cashier@duka.test** / **Cashier@2026**. The cashier only has POSNext's cashier role.
 
 The site is called `frontend` and comes with demo data:
 * company *Duka Supermarket Ltd*;
@@ -54,7 +54,7 @@ The site is called `frontend` and comes with demo data:
 ### Test a sale
 
 1. Open http://localhost:8080/pos, choose **Till 1** and click **Open Shift**.
-2. In the item search, switch on **auto-add**. Then type or scan a scale label and press Enter:
+2. Scan or type a scale label in the item search and press Enter. Auto-add is on by default:
    * `2100123007356`: 0.735 kg of tomatoes at KES 120/kg
    * `2200045004508`: a KES 450 price label, which gives 0.75 kg of mince
 3. Make the till "receive" a customer's M-Pesa payment. Send it before you open the M-Pesa dialog, or while it's open, since the list refreshes every few seconds:
@@ -72,6 +72,19 @@ curl -X POST "http://localhost:8080/api/method/supermarket_ke.till.callbacks.c2b
   -H "Host: frontend" -H "Content-Type: application/json" \
   -d '{"TransID":"TLX1TEST01","TransTime":"20261214120000","TransAmount":"200","MSISDN":"2547 ***** 123","FirstName":"AMOS"}'
 ```
+
+### Automated check (about 20 seconds)
+
+```bash
+docker compose -f docker/compose.yaml exec backend bench --site frontend execute supermarket_ke.tests.smoke.run
+```
+
+This runs 23 checks covering scale labels, M-Pesa rules, VAT, returns and refunds, the reconciliation report, the receipt and callback security. It ends with `SMOKE TEST PASSED`. Everything it creates is rolled back, so you can run it any time. GitHub runs the same test on every push (see *Actions*).
+
+### Accountant tools
+
+* **M-Pesa Till Reconciliation** report (desk search bar). For a till and time window it shows every payment received, which sale used it and the cashier. It also totals money not yet used and **M-Pesa on sales without a receipt**, which should always be 0.
+* **Mpesa Refund**: when a sale paid by M-Pesa is returned with an M-Pesa refund, a *Pending* refund is created with the original receipt code and payer. Send the money back (reversal or B2C), then set the refund to *Refunded* with the reference.
 
 ### Everyday commands
 
@@ -102,13 +115,35 @@ docker compose -f docker/compose.yaml exec backend bench --site frontend install
 
 Then set up your eTIMS OSCU device details as described in its README.
 
-## Going live: checklist
+## Production server
 
-* Use real passwords and HTTPS. The Compose file here is for local testing only. For production, see [frappe_docker](https://github.com/frappe/frappe_docker).
+You need a Linux server with Docker, ports 80 and 443 open, and a domain (e.g. `erp.yourshop.co.ke`) whose DNS points at the server.
+
+```bash
+git clone https://github.com/Nyarunda/ERP-POS.git && cd ERP-POS
+cp docker/.env.example docker/.env      # set SITE_NAME and strong passwords
+P="docker compose -f docker/compose.yaml -f docker/compose.prod.yaml --env-file docker/.env"
+$P build && $P up -d
+$P logs -f create-site
+```
+
+This setup differs from the local one:
+* **HTTPS** via Caddy with free automatic Let's Encrypt certificates.
+* Passwords come from `docker/.env`, and no demo data is loaded.
+* Containers restart on their own.
+* A **daily backup** of the database and files is kept for 7 days in the `sites` volume. Also copy backups off the server.
+
+On each **Mpesa Till**, set *Public Site URL* to `https://<SITE_NAME>` and *Proxies in Front of ERPNext* to **2**.
+
+## Going live: checklist
 * On the **Mpesa Till**, set the Daraja keys and switch it to Production. Set the *Public Site URL* to your HTTPS domain, then click **Register C2B URLs**.
 * In POSNext's **POS Settings** for each profile, tick **Tax Inclusive**. The demo does this for *Till 1*.
 * Set **Scale PLU** on weighed items and match the label formats to your scales in **Supermarket POS Settings**.
-* After a POSNext update, rebuild the image. The patch is re-applied during the build, and the build fails loudly if it no longer fits.
+* **M-Pesa:** on a Sandbox till, click **Simulate Payment (Sandbox)**. The payment should arrive from Safaricom within seconds. Then switch to Production keys and click **Register C2B URLs**.
+* **Callback security:** set *Check Caller IP* to **Log only** for a week. If the Error Log shows no unexpected IPs, switch to **Block**.
+* **Cashiers:** give each one their own login with only the **POSNext Cashier** role, and add them to the POS Profile's users. The app gives this role "select" access to accounts, which ERPNext needs to complete a sale.
+* **Silent printing:** to print to the thermal printer without a dialog, install QZ Tray on the till and run POSNext's *Setup QZ Certificate* once. Until then POSNext logs a harmless "QZ Tray certificate not found" message.
+* **Versions** are pinned in `docker/Dockerfile` and `docker/apps.json`. To upgrade, change them together, make sure CI's "POSNext patch applies" check passes, then rebuild and re-test. CI checks every Monday whether the newest POSNext still accepts the patch.
 
 More detail is in `apps/supermarket_ke/README.md` and `posnext_mpesa/README.md`.
 

@@ -11,6 +11,10 @@ ARG FRAPPE_BRANCH=version-15
 FROM frappe/build:${FRAPPE_BRANCH} AS builder
 
 ARG FRAPPE_BRANCH=version-15
+# Exact versions this repository was tested with. Change together, then re-test.
+ARG FRAPPE_VERSION=v15.130.1
+# ERPNext version is set in docker/apps.json (v15.129.0)
+ARG POSNEXT_COMMIT=4314b0365a360f365e2fda88433398c9d3fe00d3
 ARG FRAPPE_PATH=https://github.com/frappe/frappe
 # Change this to force a fresh download of ERPNext / POSNext
 ARG CACHE_BUST=""
@@ -21,7 +25,7 @@ USER frappe
 COPY --chown=frappe:0 docker/apps.json /opt/frappe/apps.json
 RUN : "${CACHE_BUST}" && \
   bench init --apps_path=/opt/frappe/apps.json \
-    --frappe-branch=${FRAPPE_BRANCH} \
+    --frappe-branch=${FRAPPE_VERSION} \
     --frappe-path=${FRAPPE_PATH} \
     --no-procfile \
     --no-backups \
@@ -40,9 +44,11 @@ RUN env/bin/pip install --no-cache-dir -e apps/supermarket_ke -e apps/barcode_re
   # write the full app list (bench's file has no trailing newline, so appending glued names together)
   printf "frappe\nerpnext\npos_next\nsupermarket_ke\nbarcode_resolver\n" > sites/apps.txt && \
   for app in $(cat sites/apps.txt); do test -d "apps/$app" || { echo "missing app: $app"; exit 1; }; done && \
-  # 3. M-Pesa dialog + weighed-quantity fix for POSNext, then rebuild its screen
+  # 3. POSNext at the tested commit, plus our patch (M-Pesa dialog, weighed-qty fix, eTIMS print wait)
+  git -C apps/pos_next fetch -q --depth 1 upstream ${POSNEXT_COMMIT} && \
+  git -C apps/pos_next -c advice.detachedHead=false checkout -q ${POSNEXT_COMMIT} && \
   git -C apps/pos_next apply /tmp/posnext_mpesa/supermarket-ke-posnext.patch && \
-  (cd apps/pos_next/POS && yarn build) && \
+  (cd apps/pos_next/POS && npm ci --no-audit --no-fund && npm run build) && \
   bench build --app supermarket_ke && \
   bench build --app barcode_resolver && \
   echo "{}" > sites/common_site_config.json && \
