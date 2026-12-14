@@ -77,6 +77,19 @@ jobs:
           test "$(docker inspect -f '{{.State.ExitCode}}' "$cid")" = "0"
       - name: Smoke test
         run: docker compose -f docker/compose.yaml exec -T backend bench --site frontend execute supermarket_ke.tests.smoke.run
+      - name: Keep the smoke test report
+        if: always()
+        run: |
+          mkdir -p smoke-report
+          docker compose -f docker/compose.yaml cp backend:/home/frappe/frappe-bench/sites/frontend/private/files/. smoke-report/ || true
+          find smoke-report -type f ! -name 'smoke-test-*.html' -delete || true
+          ls smoke-report
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-test-report
+          path: smoke-report/
+          if-no-files-found: ignore
       - name: Pages respond
         run: |
           for path in /api/method/ping /pos /login; do

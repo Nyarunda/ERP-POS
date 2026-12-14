@@ -79,7 +79,20 @@ curl -X POST "http://localhost:8080/api/method/supermarket_ke.till.callbacks.c2b
 docker compose -f docker/compose.yaml exec backend bench --site frontend execute supermarket_ke.tests.smoke.run
 ```
 
-This runs 23 checks covering scale labels, M-Pesa rules, VAT, returns and refunds, the reconciliation report, the receipt and callback security. It ends with `SMOKE TEST PASSED`. Everything it creates is rolled back, so you can run it any time. GitHub runs the same test on every push (see *Actions*).
+This runs 24 checks covering scale labels, M-Pesa rules, VAT, returns and refunds, the reconciliation report, the receipt and callback security. It uses your site's current prices and ignores promotions, so it works on a real shop too. Every section runs even if one fails. The run ends with either `SMOKE TEST PASSED` or `SMOKE TEST FAILED` plus a short list of what failed and why. Everything it creates is rolled back, so you can run it any time.
+
+**Printable report.** Each run is also saved as an HTML report in ERPNext's files. The end of the output shows where:
+
+```
+Report saved: /private/files/smoke-test-20261214-201805.html
+  open in ERPNext:  /app/file/d2dcf35578
+  copy to your PC:  docker compose -f docker/compose.yaml cp backend:/home/frappe/.../smoke-test-20261214-201805.html .
+```
+
+* To view or print it later in ERPNext, search for **File**, filter by name `smoke-test`, open one, then click its link and print it (Ctrl+P, or *Save as PDF*). Reports are private, so only System Managers can open them.
+* To get it on your PC, run the `copy to your PC` command, then open the file in a browser.
+
+GitHub runs the same test on every push (see *Actions*) and attaches the report to each run as **smoke-test-report**.
 
 ### Accountant tools
 
