@@ -1,3 +1,4 @@
 # Keep Unix line endings on every OS: shell scripts and the git patch break with CRLF
 * text=auto eol=lf
 *.png binary
+*.xlsx binary

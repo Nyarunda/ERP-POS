@@ -24,6 +24,10 @@ jobs:
         run: |
           pip install pytest
           cd apps/supermarket_ke && python -m pytest -q supermarket_ke/tests/test_scale_parser.py
+      - name: User test workbook is up to date
+        run: |
+          pip install openpyxl
+          python scripts/new_user_test_workbook.py --check
       - name: Built-in POS script tests
         run: node apps/supermarket_ke/supermarket_ke/tests/js/test_builtin_pos.js
       - name: Syntax checks

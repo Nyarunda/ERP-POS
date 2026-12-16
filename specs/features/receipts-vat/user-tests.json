@@ -1,0 +1,16 @@
+{
+  "feature": "receipts-vat",
+  "title": "VAT and the 80 mm receipt",
+  "scripts": [
+    {
+      "id": "1",
+      "title": "Print a receipt on the thermal printer",
+      "who": "Cashier (POSNext Cashier role)",
+      "where": "POSNext till (/pos)",
+      "prepare": "POS Profile print format set to Supermarket Receipt. Company KRA PIN filled in. An 80 mm thermal printer connected to the till.",
+      "steps": ["Sell one 16% item, one exempt item and one weighed item, paid partly by M-Pesa.", "Click Print Invoice."],
+      "expected": "The slip fits the paper. It shows the KRA PIN, the weight in kg, the M-Pesa code, the change, and VAT split by rate. The VAT-inclusive total matches the till.",
+      "covers": ["Done #3: thermal print"]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "feature": "posnext-till",
+  "title": "POSNext till: eTIMS, offline and end of day",
+  "scripts": [
+    {
+      "id": "1",
+      "title": "Receipt waits for the KRA eTIMS signature",
+      "who": "Cashier (POSNext Cashier role)",
+      "where": "POSNext till (/pos)",
+      "prepare": "kenya_compliance installed and set up with a KRA sandbox device. Wait for eTIMS Before Printing ticked in Supermarket POS Settings.",
+      "steps": ["Complete a sale.", "Click Print Invoice and watch the time until the print window opens."],
+      "expected": "The print opens a few seconds later and the slip shows the KRA eTIMS section with the CU invoice number and QR code.",
+      "covers": ["Done #4: eTIMS on a real device"]
+    },
+    {
+      "id": "2",
+      "title": "Supervisor fixes a refused offline sale",
+      "who": "Supervisor",
+      "where": "POSNext till (/pos), the offline list behind the Wi-Fi icon",
+      "prepare": "On the till, switch off the internet and make a sale paid by M-Pesa with a wrong code; then switch the internet back on.",
+      "steps": ["Wait a minute after the internet returns.", "Click the Wi-Fi icon with the number on it.", "Open the refused sale and read the reason.", "Correct the payment (right code, or cash) and send it again."],
+      "expected": "The reason names the wrong M-Pesa code. After the correction the sale is accepted and leaves the list.",
+      "covers": ["Done #4: refused offline sale"]
+    },
+    {
+      "id": "3",
+      "title": "Print the End-of-Day report",
+      "who": "Supervisor",
+      "where": "POSNext till (/pos): close shift",
+      "prepare": "A shift with a few sales. Company Address set on the POS Profile.",
+      "steps": ["Close the shift and enter the counted cash.", "Print the End-of-Day report."],
+      "expected": "The report prints with the company name and address, and the expected and counted amounts per payment method.",
+      "covers": ["Done #4: EOD report"]
+    }
+  ]
+}
