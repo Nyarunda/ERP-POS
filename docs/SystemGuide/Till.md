@@ -8,7 +8,17 @@ cash and click **Open Shift**.
 **Sell.**
 - Scan a barcode or a scale label. Items go straight into the cart (auto-add is on; the scanner icon turns it off).
 - Type in the search box to find an item by name.
-- Each stock item shows how much is left in your till's store.
+- Each stock item shows how much is left in your till's store, under the price (also in the corner badge, and in
+  the **Qty** column in list view):
+  - green, for example **24 Nos left** or **0.735 Kg left**: in stock;
+  - amber, **4 Nos left · Low**: at or below the item's low level, time to restock;
+  - red, **Out of stock**.
+  The number goes down as you add items to the cart and after each sale, on every till.
+
+**Set the low level.** By default an item is *Low* at 10 or fewer. For one item: open the **Item**, section
+**Auto Re-order**, add a row with your till's warehouse and a **Re-order Level** (for example 6). For all items without
+their own level: *Supermarket POS Settings* > **Low Stock Level**. The till picks up changes when it is next opened or
+reloaded.
 
 **Take payment.** Click **Checkout**, then:
 - **Cash**: tap **Cash** and enter the amount given; the change shows.
@@ -31,3 +41,8 @@ icon) for a supervisor to fix.
 - Print: POS Profile print format (*Supermarket Receipt*), after `supermarket_ke.etims.etims_status` says signed
   or the wait in *Supermarket POS Settings* runs out.
 - POSNext's *POS Settings* (per profile): tick **Tax Inclusive**.
+- Stock on the item list: POSNext loads `actual_qty` from `Bin` for the profile's warehouse and refreshes it after
+  sales (own till, and realtime from others). Our patch (`useStock.js`, `ItemsSelector.vue`) shows it unrounded with
+  the stock UOM and colours it by `supermarket_ke.stock.get_low_stock_levels(pos_profile)`: each item's
+  `Item Reorder.warehouse_reorder_level` for the warehouse, else *Supermarket POS Settings* `low_stock_level`
+  (unset = 10). The levels are cached in the browser per profile (`ske_low_stock_<profile>`) for offline use.

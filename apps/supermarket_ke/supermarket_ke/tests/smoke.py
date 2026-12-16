@@ -56,7 +56,7 @@ def with_check_digit(code12):
 	return code12 + str((10 - total % 10) % 10)
 
 
-def _sale(items, payments, mpesa_codes=None):
+def _sale(items, payments, mpesa_codes=None, update_stock=0):
 	"""A POS Sales Invoice built the way POSNext sends it (codes on the M-Pesa payment row)."""
 	si = frappe.get_doc(
 		{
@@ -65,7 +65,7 @@ def _sale(items, payments, mpesa_codes=None):
 			"customer": "Walk-In Customer",
 			"is_pos": 1,
 			"pos_profile": demo.PROFILE,
-			"update_stock": 0,
+			"update_stock": update_stock,
 			# test our features, not the shop's promotions or rounding settings
 			"ignore_pricing_rule": 1,
 			"disable_rounded_total": 1,
@@ -224,6 +224,48 @@ def _security(ctx):
 	check("other IP rejected", not ip_allowed("41.80.1.1", allowed))
 
 
+def _stock(ctx):
+	from supermarket_ke.scale import _price_list_rate
+	from supermarket_ke.stock import get_low_stock_levels
+
+	codes = [row[0] for row in demo.STOCK_ITEMS]
+	stock_items = frappe.get_all("Item", filters={"name": ["in", codes], "is_stock_item": 1}, pluck="name")
+	if not check("demo stock items present", len(stock_items) == len(codes),
+				 "run supermarket_ke.demo.setup again to add the stock items"):
+		return
+
+	res = get_low_stock_levels(demo.PROFILE)
+	check("reorder level used as the low level", res["levels"].get("TISSUE") == 6, res["levels"])
+	check("items without a reorder level use the default", "SOAP" not in res["levels"], res["levels"])
+	if res["default"] != 10:
+		note(f"Low Stock Level in Supermarket POS Settings is {res['default']:g}")
+
+	frappe.db.set_single_value("Supermarket POS Settings", "low_stock_level", 4)
+	frappe.clear_document_cache("Supermarket POS Settings", "Supermarket POS Settings")
+	check("default comes from Supermarket POS Settings", get_low_stock_levels(demo.PROFILE)["default"] == 4)
+
+	frappe.set_user("Guest")
+	try:
+		get_low_stock_levels(demo.PROFILE)
+		check("someone who may not sell is refused", False, "no error was raised")
+	except frappe.PermissionError:
+		check("someone who may not sell is refused", True)
+	finally:
+		frappe.set_user("Administrator")
+		frappe.clear_messages()
+
+	warehouse = res["warehouse"]
+	before = flt(frappe.db.get_value("Bin", {"item_code": "SOAP", "warehouse": warehouse}, "actual_qty"))
+	if before < 3:
+		note(f"bar soap has only {before:g} in {warehouse}; stock-movement check skipped")
+		return
+	price = _price_list_rate("SOAP", frappe.db.get_value("POS Profile", demo.PROFILE, "selling_price_list"), "Nos")
+	sale = _sale([("SOAP", 3)], [("Cash", flt(3 * price, 2))], update_stock=1)
+	sale.submit()
+	after = flt(frappe.db.get_value("Bin", {"item_code": "SOAP", "warehouse": warehouse}, "actual_qty"))
+	check(f"selling 3 bar soap takes stock from {before:g} to {before - 3:g}", abs(after - (before - 3)) < 0.001, after)
+
+
 SECTIONS = [
 	("Prices on this site", _prices, []),
 	("Scale labels", _scale, ["label_qty"]),
@@ -232,6 +274,7 @@ SECTIONS = [
 	("Reconciliation report", _report, ["code1"]),
 	("Receipt print format", _receipt, ["split"]),
 	("Callback security", _security, []),
+	("Stock at the till", _stock, []),
 ]
 
 

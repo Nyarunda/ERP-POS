@@ -4,6 +4,11 @@ Newest first. One entry per merged pull request: what changed for users, then an
 
 ## Unreleased
 
+- **Stock at the till** (`feature/pos-stock-visibility`): every stock item on POSNext's item list shows what is left
+  in the till's warehouse with its unit (**0.735 Kg left**, **24 Nos left**, **Out of stock**), no longer rounded
+  down; amber *Low* from each item's re-order level, or the new **Low Stock Level** in *Supermarket POS Settings*
+  (default 10). Demo sites get four stock items with opening stock. *After deploy:* rebuild the image and `up -d`
+  (migrate runs; the POSNext patch is rebuilt); on demo sites run `supermarket_ke.demo.setup` again.
 - **Working rules and specs** (this PR, no code changes): `AGENTS.md`, the constitution (`specs/brief.md`,
   `tech-design.md`, `roadmap.md` with the competitive roadmap), the feature template, skills in `.claude/skills/`,
   the system guide (`docs/SystemGuide/`), user test scripts for features already built, and

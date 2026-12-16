@@ -22,7 +22,8 @@ Built before the spec loop, in direct commits; user test scripts for what still 
 
 | # | Feature | Spec | Branch |
 |---|---|---|---|
-| 7 | **Working rules** (this file, `AGENTS.md`, skills, system guide, CHANGELOG, user-test workbook) | — | `chore/working-rules` |
+| 7 | **Working rules** (this file, `AGENTS.md`, skills, system guide, CHANGELOG, user-test workbook) | — | `chore/working-rules` (#1) |
+| 8 | **Stock at the till** | `specs/features/pos-stock-visibility/` | `feature/pos-stock-visibility` |
 
 ## Next (in order): what makes us competitive
 
@@ -32,7 +33,6 @@ close the gaps, most valuable first.
 
 | # | Feature | Why | Done when |
 |---|---|---|---|
-| 8 | **Stock at the till**: remaining stock with units and decimals on every item in POSNext, low-stock colours from each item's reorder level, live after each sale | Cashiers cannot see what is left; POSNext rounds 0.735 kg down to 0 | Cashier sees "0.735 kg", "24 Nos", "Out" correctly; low levels per item |
 | 9 | **Owner dashboard**: today's sales per till and cashier, cash vs M-Pesa, unbacked M-Pesa, top items, low stock, on a phone | Owners buy on "see my shop from anywhere" | A phone-sized page an owner can read in 10 seconds |
 | 10 | **Supervisor approvals and shrinkage control**: PIN approval for voids, line deletes, discounts over a limit, returns and price overrides; audit log; cash variance per cashier | Theft and mistakes at the till are the biggest hidden cost | Each sensitive action needs a supervisor PIN and is logged |
 | 11 | **Digital receipts**: SMS / WhatsApp receipt with the eTIMS invoice number on request at the till | Customers and KRA verification; saves paper | Cashier enters a phone; receipt arrives with the KRA invoice number |

@@ -147,7 +147,8 @@ def setup():
 				"doctype": "POS Profile",
 				"__newname": PROFILE,
 				"company": COMPANY,
-				"warehouse": _first("Warehouse", {"company": COMPANY, "is_group": 0}),
+				"warehouse": frappe.db.exists("Warehouse", f"Stores - {ABBR}")
+				or _first("Warehouse", {"company": COMPANY, "is_group": 0, "warehouse_type": ["!=", "Transit"]}),
 				"selling_price_list": "Standard Selling",
 				"currency": "KES",
 				"customer": customer,
@@ -173,10 +174,74 @@ def setup():
 		ps.save(ignore_permissions=True)
 
 	_cashier()
+	_stock_items()
 	frappe.db.commit()
 	print(f"Demo ready: company {COMPANY}, POS Profile '{PROFILE}', till '{TILL}' (Sandbox).")
 	print(f"Cashier login: {CASHIER_EMAIL} (password in supermarket_ke/demo.py; demo only).")
 	print("Scale labels to try: 2100123007356 (0.735 kg tomatoes), 2200045004508 (KES 450 of mince).")
+
+
+# Stock items for "Stock at the till": code, name, uom, price, VAT template, opening qty, reorder level, scale PLU
+STOCK_ITEMS = [
+	("SOAP", "Bar Soap 800g", "Nos", 180, "Kenya VAT 16%", 24, None, None),
+	("TISSUE", "Toilet Tissue 10-pack", "Nos", 450, "Kenya VAT 16%", 4, 6, None),
+	("BEEF", "Beef Steak (loose)", "Kg", 750, "Kenya VAT Exempt", 0.735, 0.5, "46"),
+	("CANDLES", "Candles 6-pack", "Nos", 120, "Kenya VAT 16%", 0, None, None),
+]
+
+
+def _stock_items():
+	"""Stock items with opening stock in the till's warehouse (posted once)."""
+	warehouse = frappe.db.get_value("POS Profile", PROFILE, "warehouse")
+	if not warehouse:
+		return
+	opening = []
+	for code, name, uom, rate, template, qty, reorder, plu in STOCK_ITEMS:
+		if not frappe.db.exists("Item", code):
+			doc = {
+				"doctype": "Item",
+				"item_code": code,
+				"item_name": name,
+				"item_group": _first("Item Group", {"is_group": 0}) or "All Item Groups",
+				"stock_uom": uom,
+				"is_stock_item": 1,
+				"valuation_rate": round(rate * 0.7, 2),
+				"taxes": [{"item_tax_template": f"{template} - {ABBR}"}],
+			}
+			if plu:
+				doc["scale_plu"] = plu
+			if reorder is not None:
+				doc["reorder_levels"] = [
+					{"warehouse": warehouse, "warehouse_reorder_level": reorder,
+					 "warehouse_reorder_qty": max(reorder * 2, 1), "material_request_type": "Purchase"}
+				]
+			frappe.get_doc(doc).insert(ignore_permissions=True)
+			frappe.get_doc(
+				{"doctype": "Item Price", "item_code": code, "price_list": "Standard Selling", "price_list_rate": rate}
+			).insert(ignore_permissions=True)
+		has_stock_history = frappe.db.exists("Stock Ledger Entry", {"item_code": code, "is_cancelled": 0})
+		if qty and not has_stock_history:
+			opening.append({"item_code": code, "warehouse": warehouse, "qty": qty,
+							"valuation_rate": round(rate * 0.7, 2)})
+	if opening:
+		company = frappe.get_cached_doc("Company", COMPANY)
+		reco = frappe.get_doc(
+			{
+				"doctype": "Stock Reconciliation",
+				"company": COMPANY,
+				"purpose": "Stock Reconciliation",
+				# the first stock posted for a company is an opening entry, which ERPNext books against
+				# Temporary Opening (an asset/liability account), not Stock Adjustment
+				"expense_account": _first(
+					"Account", {"company": COMPANY, "account_type": "Temporary", "is_group": 0}
+				)
+				or company.stock_adjustment_account,
+				"cost_center": company.cost_center,
+				"items": opening,
+			}
+		)
+		reco.insert(ignore_permissions=True)
+		reco.submit()
 
 
 CASHIER_EMAIL = "cashier@duka.test"

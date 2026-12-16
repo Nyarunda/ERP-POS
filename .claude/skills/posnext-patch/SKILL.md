@@ -19,6 +19,8 @@ by CI ("POSNext patch applies").
 | `POS/src/components/sale/ItemSelectionDialog.vue` | Weighed quantities keep decimals |
 | `POS/src/composables/useSearchInput.js` | Scanner + auto-add on by default, remembered per till |
 | `POS/src/utils/printInvoice.js` | Print with the POS Profile's format; wait for eTIMS |
+| `POS/src/composables/useStock.js` | Stock status without rounding; `formatStockQty`, `stockText` |
+| `POS/src/components/sale/ItemsSelector.vue` | Stock line under the price, unrounded badges, low levels from `supermarket_ke.stock` |
 | `POS/index.html` | Removes BrainWise's demo banner links |
 | `pos_next/api/pos_profile.py` | Missing `cint` import |
 | `pos_next/pos_next/print_format/pos_next_eod_report/...json` | EOD report reads `company_address` |

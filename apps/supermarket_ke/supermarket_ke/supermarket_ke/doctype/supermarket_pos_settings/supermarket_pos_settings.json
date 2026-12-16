@@ -12,7 +12,9 @@
   "scale_rules",
   "etims_section",
   "wait_for_etims",
-  "etims_wait_seconds"
+  "etims_wait_seconds",
+  "till_section",
+  "low_stock_level"
  ],
  "fields": [
   {
@@ -56,13 +58,26 @@
    "fieldname": "etims_wait_seconds",
    "fieldtype": "Int",
    "label": "Maximum Wait (seconds)"
+  },
+  {
+   "fieldname": "till_section",
+   "fieldtype": "Section Break",
+   "label": "Till Display"
+  },
+  {
+   "default": "10",
+   "description": "Items at or below this quantity show as Low on the till, unless the item has its own reorder level for the till's warehouse (Item > Auto Re-order). 0 = only show Out of stock.",
+   "fieldname": "low_stock_level",
+   "fieldtype": "Float",
+   "label": "Low Stock Level",
+   "non_negative": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "istable": 0,
  "links": [],
- "modified": "2026-12-14 12:00:00.000000",
+ "modified": "2026-12-16 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Supermarket KE",
  "name": "Supermarket POS Settings",
