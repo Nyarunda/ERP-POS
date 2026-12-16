@@ -1,0 +1,16 @@
+{
+  "feature": "<slug>",
+  "title": "<Feature name>",
+  "scripts": [
+    {
+      "id": "1",
+      "title": "<What the user achieves>",
+      "who": "<Role, e.g. Cashier (POSNext Cashier role)>",
+      "where": "<Screen or menu, e.g. POSNext till at /pos, or search 'Mpesa Till' in ERPNext>",
+      "prepare": "<Data needed first, in plain words>",
+      "steps": ["<Step 1>", "<Step 2>"],
+      "expected": "<What the user should see>",
+      "covers": ["acceptance 1"]
+    }
+  ]
+}

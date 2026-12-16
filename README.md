@@ -1,5 +1,7 @@
 # ERP-POS: Kenyan supermarket POS on ERPNext + POSNext
 
+*Changing this repo? Read [AGENTS.md](AGENTS.md) first. How each module works: [docs/SystemGuide/](docs/SystemGuide/README.md). Plans: [specs/roadmap.md](specs/roadmap.md).*
+
 | Folder | What it is |
 |---|---|
 | `apps/supermarket_ke` | Frappe app with the Kenyan supermarket features. It handles M-Pesa till payments (callbacks, STK push, and checks that each receipt is real and used once), scale label formats, KRA VAT templates, an 80 mm receipt, and eTIMS-aware printing. |

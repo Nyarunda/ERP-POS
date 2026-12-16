@@ -1,0 +1,66 @@
+{
+  "feature": "mpesa-till",
+  "title": "M-Pesa till, reconciliation and refunds",
+  "scripts": [
+    {
+      "id": "1",
+      "title": "Receive a real sandbox payment from Safaricom",
+      "who": "Accountant (Accounts Manager)",
+      "where": "ERPNext: search 'Mpesa Till', open your till",
+      "prepare": "A Safaricom Daraja sandbox app: consumer key and secret. Till set to Sandbox with your public HTTPS site address.",
+      "steps": ["Enter the consumer key and secret and save.", "Click Test Connection.", "Click Register C2B URLs.", "Click Simulate Payment (Sandbox), enter 10 and confirm.", "Open the Mpesa Till Payment list."],
+      "expected": "Test Connection says connected. Register shows a success response from Safaricom. Within a minute a new payment of KES 10 appears in Mpesa Till Payment as Unclaimed.",
+      "covers": ["Done #1: sandbox payment"]
+    },
+    {
+      "id": "2",
+      "title": "Pay by M-Pesa at the till with the customer's payment",
+      "who": "Cashier (POSNext Cashier role)",
+      "where": "POSNext till (/pos)",
+      "prepare": "An open shift on Till 1. A payment of KES 450 received on the till (sandbox or demo command).",
+      "steps": ["Scan an item worth KES 450.", "Click Checkout.", "Tap M-Pesa.", "Check the ticked payment's name with the customer.", "Click Use selected.", "Click Complete Payment."],
+      "expected": "The payment is ticked automatically. The sale completes and the receipt shows the M-Pesa code. In ERPNext the payment shows Claimed against the sale.",
+      "covers": ["Done #1: receipt checking"]
+    },
+    {
+      "id": "3",
+      "title": "A made-up M-Pesa code is refused",
+      "who": "Cashier (POSNext Cashier role)",
+      "where": "POSNext till (/pos)",
+      "prepare": "An open shift. Any item in the cart.",
+      "steps": ["Click Checkout.", "Tap M-Pesa.", "Under 'Payment not listed?', type TLZZZZ9999 and the sale amount, click Add.", "Click Use selected, then Complete Payment."],
+      "expected": "The sale is not completed. A message says the M-Pesa receipt has not been received on any till.",
+      "covers": ["Done #1: unknown codes blocked"]
+    },
+    {
+      "id": "4",
+      "title": "Refund an M-Pesa sale",
+      "who": "Supervisor, then Accountant",
+      "where": "POSNext returns, then ERPNext: search 'Mpesa Refund'",
+      "prepare": "A completed sale paid by M-Pesa.",
+      "steps": ["Return the sale and refund it on M-Pesa.", "In ERPNext open the Mpesa Refund list.", "Open the Pending refund; check the customer, phone and original code.", "After sending the money back, set Status to Refunded, choose the method, enter the reversal code and save."],
+      "expected": "A Pending refund with the right amount and original code appears after the return. After saving it shows Refunded with your name and the time.",
+      "covers": ["Done #5: refunds"]
+    },
+    {
+      "id": "5",
+      "title": "Daily M-Pesa reconciliation",
+      "who": "Accountant",
+      "where": "ERPNext: search 'M-Pesa Till Reconciliation'",
+      "prepare": "A day with M-Pesa sales.",
+      "steps": ["Choose the till and today's date range.", "Read the summary at the top.", "Look for rows with status Unclaimed."],
+      "expected": "Received, used and not-yet-used totals add up. 'M-Pesa on sales without a receipt' is 0. Unclaimed rows are payments no sale has used yet.",
+      "covers": ["Done #5: reconciliation"]
+    },
+    {
+      "id": "6",
+      "title": "Turn on the caller IP check",
+      "who": "System Manager",
+      "where": "ERPNext: Mpesa Till > Callback Security",
+      "prepare": "A live till receiving payments; the production site behind HTTPS.",
+      "steps": ["Set Proxies in Front of ERPNext to 2.", "Set Check Caller IP to Log only and save.", "After a week, search Error Log for 'M-Pesa callback from unexpected IP'.", "If there are none from Safaricom, set Check Caller IP to Block."],
+      "expected": "Payments keep arriving in both modes. Unexpected callers appear in the Error Log; in Block mode they are refused.",
+      "covers": ["Done #5: callback security"]
+    }
+  ]
+}

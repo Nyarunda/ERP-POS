@@ -1,0 +1,26 @@
+{
+  "feature": "scale-labels",
+  "title": "Scale labels and weighed items",
+  "scripts": [
+    {
+      "id": "1",
+      "title": "Sell a weighed item from your own scale's label",
+      "who": "Cashier (POSNext Cashier role)",
+      "where": "POSNext till (/pos)",
+      "prepare": "An item sold per Kg with its Scale PLU set and a price per kg. The same PLU programmed on the shop's scale. Label format in Supermarket POS Settings matching the scale.",
+      "steps": ["Weigh the product on the scale and print a label.", "Scan the label at the till."],
+      "expected": "The item goes into the cart with exactly the weight on the label, and the line total matches the label's price to within a few cents.",
+      "covers": ["Done #2: real scale labels"]
+    },
+    {
+      "id": "2",
+      "title": "A damaged label is refused",
+      "who": "Cashier (POSNext Cashier role)",
+      "where": "POSNext till (/pos)",
+      "prepare": "A scale label with one digit changed by hand (type it in the search box).",
+      "steps": ["Type the changed label number in the item search and press Enter."],
+      "expected": "Nothing is added and a message asks you to rescan the label.",
+      "covers": ["Done #2: damaged labels"]
+    }
+  ]
+}
