@@ -17,13 +17,12 @@ Built before the spec loop, in direct commits; user test scripts for what still 
 | 4 | **POSNext integration**: M-Pesa dialog, weighed-quantity fix, auto-add, print format, eTIMS wait, cashier permission, EOD report fix | `specs/features/posnext-till/` | 2b7b7a7, 6ba1863 | eTIMS on a real KRA device with `kenya_compliance`; supervisor fixing a refused offline sale |
 | 5 | **Reconciliation, refunds and callback security** | `specs/features/mpesa-till/` | 2b7b7a7 | A week on *Log only* before switching the IP check to *Block* |
 | 6 | **Docker, production setup, CI, smoke test with report** | (before the spec loop) | 2b7b7a7, b0f7fae | Production deploy on a real server with HTTPS |
+| 7 | **Working rules**: `AGENTS.md`, specs, skills, system guide, CHANGELOG, user-test workbook | — | PR #1 | — |
+| 8 | **Stock at the till**: remaining stock with units on POSNext's item list, low levels from re-order levels | `specs/features/pos-stock-visibility/` | PR #2 | Live update across two tills; changing low levels (user tests 2 and 3) |
 
 ## In progress
 
-| # | Feature | Spec | Branch |
-|---|---|---|---|
-| 7 | **Working rules** (this file, `AGENTS.md`, skills, system guide, CHANGELOG, user-test workbook) | — | `chore/working-rules` (#1) |
-| 8 | **Stock at the till** | `specs/features/pos-stock-visibility/` | `feature/pos-stock-visibility` |
+Nothing.
 
 ## Next (in order): what makes us competitive
 
