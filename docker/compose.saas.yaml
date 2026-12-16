@@ -1,0 +1,68 @@
+# SaaS mode: the Control Center (admin site) builds a site per shop on this stack, and nginx serves each shop by its
+# address (the Host header), so no per-shop configuration is needed.
+#
+# Try it on a PC (sites at <name>.localhost, which browsers send to this PC):
+#   docker compose -f docker/compose.yaml -f docker/compose.saas.yaml up -d --build
+#   open http://admin.localhost:8080  (Administrator / admin): Control Center > Onboard a Shop
+#   a shop is then at http://<address>.localhost:8080
+#
+# On a server, add compose.prod.yaml and compose.saas-prod.yaml (HTTPS for every shop): docs/SystemGuide/Deployment.md
+#
+# The workers create shop databases, so they get the database root password (POS_DB_ROOT_PASSWORD). The demo site
+# "frontend" of the plain local stack is not served in this mode (its name is not an address).
+
+x-provisioner-env: &provisioner-env
+  FRAPPE_REDIS_CACHE: redis://redis-cache:6379
+  FRAPPE_REDIS_QUEUE: redis://redis-queue:6379
+  POS_DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-admin}
+
+services:
+  frontend:
+    environment:
+      # nginx picks the site from the address the browser asked for
+      FRAPPE_SITE_NAME_HEADER: $$host
+
+  backend:
+    environment:
+      POS_DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-admin}
+    networks:
+      erp_pos:
+        # Caddy asks the Control Center (by the admin site's name) before issuing a certificate
+        aliases:
+          - ${ADMIN_SITE:-admin.localhost}
+
+  queue-long:
+    environment: *provisioner-env
+
+  queue-short:
+    environment: *provisioner-env
+
+  scheduler:
+    environment:
+      POS_DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-admin}
+
+  create-site:
+    command:
+      - >
+        wait-for-it -t 120 db:3306; wait-for-it -t 120 redis-cache:6379; wait-for-it -t 120 redis-queue:6379;
+        export start=`date +%s`;
+        until [[ -n `grep -hs ^ sites/common_site_config.json | jq -r ".db_host // empty"` ]] && [[ -n `grep -hs ^ sites/common_site_config.json | jq -r ".redis_cache // empty"` ]];
+        do sleep 5; if (( `date +%s`-start > 180 )); then echo "common_site_config.json not ready"; exit 1; fi; done;
+        if [ -d "sites/$$ADMIN_SITE" ]; then
+          echo "Updating the Control Center and every shop"; bench --site all migrate;
+        else
+          bench new-site --mariadb-user-host-login-scope='%' --admin-password="$$ADMIN_PASSWORD" --db-root-username=root --db-root-password="$$DB_ROOT_PASSWORD" --install-app pos_control "$$ADMIN_SITE";
+        fi;
+        bench --site "$$ADMIN_SITE" set-config pos_platform_domain "$$PLATFORM_DOMAIN";
+        bench --site "$$ADMIN_SITE" set-config -p pos_local_provisioner 1;
+        bench --site "$$ADMIN_SITE" set-config pos_provision_environment "$$PROVISION_ENVIRONMENT";
+        bench --site "$$ADMIN_SITE" set-config -p pos_provision_allowed_benches '["/home/frappe/frappe-bench"]';
+        bench --site "$$ADMIN_SITE" set-config pos_mariadb_user_host_login_scope '%';
+        bench --site "$$ADMIN_SITE" enable-scheduler;
+        echo "Control Center ready at $$ADMIN_SITE";
+    environment:
+      ADMIN_SITE: ${ADMIN_SITE:-admin.localhost}
+      PLATFORM_DOMAIN: ${PLATFORM_DOMAIN:-localhost}
+      PROVISION_ENVIRONMENT: ${PROVISION_ENVIRONMENT:-development}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin}
+      DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-admin}

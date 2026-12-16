@@ -1,0 +1,27 @@
+# SaaS on a server: HTTPS for the Control Center and every shop, issued by Caddy on each address's first visit,
+# only for names the Control Center knows (pos_control.domains.tls_allowed).
+#
+#   docker compose -f docker/compose.yaml -f docker/compose.prod.yaml -f docker/compose.saas.yaml \
+#     -f docker/compose.saas-prod.yaml --env-file docker/.env up -d --build
+#
+# docker/.env: SITE_NAME and ADMIN_SITE = admin.<your domain>, PLATFORM_DOMAIN = <your domain>,
+# PROVISION_ENVIRONMENT = production, ACME_EMAIL, strong passwords (docker/.env.example).
+# DNS: an A record for <your domain>'s wildcard (*.<your domain>) and admin.<your domain> pointing at the server.
+
+services:
+  https:
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
+    environment:
+      ADMIN_SITE: ${ADMIN_SITE:?set ADMIN_SITE in docker/.env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in docker/.env}
+    volumes:
+      - caddy-data:/data
+      - ./resources/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - frontend
+      - backend
+
+  create-site:
+    environment:
+      PROVISION_ENVIRONMENT: ${PROVISION_ENVIRONMENT:-production}
+      PLATFORM_DOMAIN: ${PLATFORM_DOMAIN:?set PLATFORM_DOMAIN in docker/.env}
