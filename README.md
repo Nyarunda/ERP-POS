@@ -150,6 +150,37 @@ This setup differs from the local one:
 
 On each **Mpesa Till**, set *Public Site URL* to `https://<SITE_NAME>` and *Proxies in Front of ERPNext* to **2**.
 
+## As a service (SaaS): a Control Center and a site per shop
+
+The **Control Center** at `admin.<your domain>` onboards shops. Each shop gets its own site at
+`<shop>.<your domain>` on the same server, with its own database. Guide: `docs/SystemGuide/ControlCenter.md`.
+
+**Try it on your PC:**
+
+```bash
+docker compose -f docker/compose.yaml -f docker/compose.saas.yaml up -d --build
+docker compose -f docker/compose.yaml -f docker/compose.saas.yaml logs -f create-site   # ends "Control Center ready"
+```
+
+Open `http://admin.localhost:8080` (use your `HTTP_PORT`, e.g. 8088) and sign in as Administrator / admin. Then go to
+**Control Center** and click **Onboard a Shop**. After 5 to 15 minutes the shop opens at
+`http://<address>.localhost:8080`. Browsers send `*.localhost` to your own PC. In this mode the demo site `frontend` is
+not served; run the plain `compose.yaml` again to get it back.
+
+**On a server:**
+1. Point a wildcard DNS record `*.<your domain>` and `admin.<your domain>` at the server.
+2. In `docker/.env`, set `SITE_NAME` and `ADMIN_SITE` to `admin.<your domain>`, `PLATFORM_DOMAIN` to `<your domain>`,
+   `ACME_EMAIL`, and strong passwords.
+3. Run:
+
+```bash
+S="docker compose -f docker/compose.yaml -f docker/compose.prod.yaml -f docker/compose.saas.yaml -f docker/compose.saas-prod.yaml --env-file docker/.env"
+$S build && $S up -d
+```
+
+Each shop's HTTPS certificate is issued on its first visit, only for shops the Control Center knows. The workers hold
+the database root password, because they create shop databases.
+
 ## Going live: checklist
 * On the **Mpesa Till**, set the Daraja keys and switch it to Production. Set the *Public Site URL* to your HTTPS domain, then click **Register C2B URLs**.
 * In POSNext's **POS Settings** for each profile, tick **Tax Inclusive**. The demo does this for *Till 1*.

@@ -2,6 +2,16 @@
 
 Newest first. One entry per merged pull request: what changed for users, then anything to do after deploying.
 
+## Unreleased
+
+- **SaaS Control Center** (`feature/saas-control-center`): ERP-POS as a service. A Control Center at
+  `admin.<platform domain>` (`platform/pos_control`) onboards a shop in one form and builds its own site at
+  `<shop>.<platform domain>` (own database, ERPNext, POSNext, supermarket_ke). Plans limit the number of tills;
+  free trial, paid (Record Payment) or internal; approval; Retry; Suspend / Resume (every page and the till show
+  "service suspended"); welcome email with a set-password link; HTTPS per shop by Caddy. Shop sites refuse tills beyond
+  their plan. *After deploy:* nothing changes for an existing single-shop install. To run as a service, see the
+  README's *As a service (SaaS)* (new Compose files, `docker/.env` keys, wildcard DNS) and set the platform domain.
+
 ## 2026-12-16
 
 - **Stock at the till** (PR #2): every stock item on POSNext's item list shows what is left

@@ -7,10 +7,10 @@ read `docs/SystemGuide/ExtendingTheSystem.md` before adding a feature. Read this
 
 | | |
 |---|---|
-| Apps | `apps/supermarket_ke` (our Frappe app: M-Pesa till, scale labels, VAT, receipts, eTIMS printing, reports) · `apps/barcode_resolver` (bridge so POSNext reads scale labels) · `posnext_mpesa/` (our patch to BrainWise POSNext, applied at build time) |
+| Apps | `apps/supermarket_ke` (our Frappe app: M-Pesa till, scale labels, VAT, receipts, eTIMS printing, reports) · `apps/barcode_resolver` (bridge so POSNext reads scale labels) · `posnext_mpesa/` (our patch to BrainWise POSNext, applied at build time) · `platform/pos_control` (the SaaS Control Center, on the admin site only) |
 | Stack | Frappe v15.130.1 + ERPNext v15.129.0 + POSNext `version-15` at commit `4314b03`, Python 3.11, Node 20; pinned in `docker/Dockerfile` and `docker/apps.json`; default branch `main` |
-| Sites | Local Docker: site `frontend` (demo data, `http://localhost:8080` or `HTTP_PORT`) · Production: one site per shop via `docker/compose.prod.yaml` (real sales and money) |
-| Tests | `bench --site <site> execute supermarket_ke.tests.smoke.run` (end-to-end, rolled back) · `pytest apps/supermarket_ke/supermarket_ke/tests/test_scale_parser.py` · `node apps/supermarket_ke/supermarket_ke/tests/js/test_builtin_pos.js` · CI (`.github/workflows/ci.yml`) runs all of them plus a full Docker build |
+| Sites | Local Docker: site `frontend` (demo data, `http://localhost:8080` or `HTTP_PORT`) · Production: one site per shop via `docker/compose.prod.yaml`, or as a service: Control Center at `admin.<platform domain>` building `<shop>.<platform domain>` (`compose.saas*.yaml`) (real sales and money) |
+| Tests | `bench --site <site> execute supermarket_ke.tests.smoke.run` (end-to-end, rolled back) · `bench --site <admin> run-tests --app pos_control` and `execute pos_control.tests.e2e.run` (builds and removes a real shop site) · `pytest apps/supermarket_ke/supermarket_ke/tests/test_scale_parser.py` · `node apps/supermarket_ke/supermarket_ke/tests/js/test_builtin_pos.js` · CI (`.github/workflows/ci.yml`) runs all of them plus a full Docker build |
 | State | Brownfield. Built quickly before this file existed. The surrounding code is not the convention; this file is |
 
 ## Skills: load the one that matches the task
@@ -24,6 +24,7 @@ Skills live in [.claude/skills/](.claude/skills/) (Claude Code loads them on dem
 | [frappe-coding-standard](.claude/skills/frappe-coding-standard/SKILL.md) | writing Python, JS or DocType JSON in `apps/`; whitelisted methods; known hazards |
 | [posnext-patch](.claude/skills/posnext-patch/SKILL.md) | changing anything in POSNext (the till screen): the patch, its rebuild, upgrading the pinned commit |
 | [build-test](.claude/skills/build-test/SKILL.md) | building, testing, CI, the local test bench or Docker, screenshots, deploying |
+| [control-center](.claude/skills/control-center/SKILL.md) | changing `platform/pos_control` (the SaaS Control Center): onboarding, provisioning, plans, suspension, addresses and HTTPS, or the shop side of it in `supermarket_ke` |
 
 ## Working tree and git
 
@@ -47,8 +48,10 @@ second copy. Submitted documents are corrected by cancel / return, never by edit
 `supermarket_ke/` module folder; logic in a module per area: `till/` for M-Pesa, `scale.py`, `stock.py`, `receipt.py`,
 `etims.py`). Changes to the till screen go in the POSNext patch (`posnext_mpesa/`), kept as small as possible;
 server logic the till needs lives in `supermarket_ke` and is called from the patch, not added to POSNext's Python.
-`barcode_resolver` only adapts POSNext to `supermarket_ke`; it holds no logic of its own. Extend an existing module
-before adding one.
+`barcode_resolver` only adapts POSNext to `supermarket_ke`; it holds no logic of its own. The SaaS Control Center
+(`platform/pos_control`) never imports `supermarket_ke`: it reaches shop sites only through Frappe's CLI, and what a
+shop's site must do for it (owner account, suspension, plan limits) lives in `supermarket_ke`. Extend an existing
+module before adding one.
 
 **Frappe style.** Whitelisted methods: a permission check first (`_require_pos_user()` for till calls), type hints
 on new code, `methods=["POST"]` for anything that changes data. User-facing strings through `_()` / `__()`. Validate
@@ -57,7 +60,8 @@ setup (and then say why). Plain English for users: short sentences, button names
 M-Pesa, KRA). Details: `frappe-coding-standard`.
 
 **Security.** Guest endpoints only for Safaricom callbacks, which check the till's token (and optionally the caller
-IP). Never trust the till screen for money: amounts and receipt codes are re-checked on the server. Secrets come from
+IP), and the Control Center's yes/no certificate check (`tls_allowed`). Every Control Center method checks for a
+platform admin first. Never trust the till screen for money: amounts and receipt codes are re-checked on the server. Secrets come from
 the Mpesa Till's password fields or `docker/.env`, never the repo.
 
 **Build and test.** CI must be green (unit tests, patch applies to the pinned POSNext, Docker build + smoke test,

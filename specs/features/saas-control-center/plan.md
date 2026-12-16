@@ -32,8 +32,8 @@
 | Roles | Platform Admin | Created on install |
 | supermarket_ke | `suspension.py`, `plan_limits.py`, hooks | Suspended page; till limit |
 | Docker | `Dockerfile` (+ `pos_control`), `apps.json`, `compose.yaml` (`SITE_NAME_HEADER`, worker env), `compose.prod.yaml` (host routing, Caddy on-demand TLS, alias, `POS_DB_ROOT_PASSWORD`), `resources/Caddyfile`, `.env.example` | |
-| Tests | `pos_control/tests/test_policy.py` (pytest, no Frappe); `pos_control/tests/e2e.py` (real build on a bench: onboard → site → user → limit → suspend → resume → drop) | CI: pytest in Unit tests; e2e in the Docker job |
-| Docs | `docs/SystemGuide/ControlCenter.md`, `Deployment.md` (SaaS server), `README.md`, CHANGELOG, roadmap, tech-design | |
+| Tests | `test_policy.py` (pytest, no Frappe); 72 Frappe tests ported from Realty (`run-tests --app pos_control`, CLI mocked); `pos_control/tests/e2e.py` (real build on a bench: onboard → site → owner → plan → suspend → resume → forced failure → drop); smoke "Plan limits (SaaS)" | CI: pytest in Unit tests; Frappe tests and e2e in the Docker job |
+| Docs | `docs/SystemGuide/ControlCenter.md`, `Deployment.md` (SaaS server), `README.md`, `platform/pos_control/README.md`, skill `control-center`, AGENTS.md, CHANGELOG, roadmap, brief, tech-design | |
 
 ## Slices
 
