@@ -44,7 +44,7 @@ receipts (`till/invoice.py`); a receipt is used once. Stock levels come from ERP
 second copy. Submitted documents are corrected by cancel / return, never by editing. Details: `pos-data-model`.
 
 **Placement.** Our server code goes in `apps/supermarket_ke/supermarket_ke/` (DocTypes and reports in the
-`supermarket_ke/` module folder; logic in a module per area: `till/` for M-Pesa, `scale.py`, `receipt.py`,
+`supermarket_ke/` module folder; logic in a module per area: `till/` for M-Pesa, `scale.py`, `stock.py`, `receipt.py`,
 `etims.py`). Changes to the till screen go in the POSNext patch (`posnext_mpesa/`), kept as small as possible;
 server logic the till needs lives in `supermarket_ke` and is called from the patch, not added to POSNext's Python.
 `barcode_resolver` only adapts POSNext to `supermarket_ke`; it holds no logic of its own. Extend an existing module

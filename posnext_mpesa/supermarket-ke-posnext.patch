@@ -29,6 +29,132 @@ index 68e63ef..1d49d8b 100644
  	// Handle invalid, negative, or decimal values
  	if (!quantity.value || isNaN(quantity.value) || quantity.value < 1) {
  		quantity.value = 1;
+diff --git a/POS/src/components/sale/ItemsSelector.vue b/POS/src/components/sale/ItemsSelector.vue
+index 79597bb..02390ca 100644
+--- a/POS/src/components/sale/ItemsSelector.vue
++++ b/POS/src/components/sale/ItemsSelector.vue
+@@ -443,12 +443,12 @@
+ 								'px-2 sm:px-2.5 py-1 sm:py-1 text-[10px] sm:text-xs font-bold',
+ 								'border-2 border-white cursor-pointer select-none',
+ 								'hover:scale-110 hover:shadow-xl transition-all duration-200',
+-								getStockStatus(item.actual_qty ?? item.stock_qty ?? 0).color,
+-								getStockStatus(item.actual_qty ?? item.stock_qty ?? 0).textColor,
++								stockStatus(item).color,
++								stockStatus(item).textColor,
+ 							]"
+ 							:title="__('Check availability in other warehouses')"
+ 						>
+-							{{ Math.floor(item.actual_qty ?? item.stock_qty ?? 0) }}
++							{{ formatStockQty(item.actual_qty ?? item.stock_qty ?? 0) }}
+ 						</div>
+ 
+ 						<!-- Item Image -->
+@@ -561,6 +561,23 @@
+ 									}}</span
+ 								>
+ 							</p>
++							<!-- supermarket_ke: remaining stock in the till's warehouse -->
++							<p
++								v-if="(item.is_stock_item || item.is_bundle) && !item.has_variants"
++								:class="[
++									'text-[9px] sm:text-[10px] font-semibold leading-tight truncate',
++									stockStatus(item).lineColor,
++								]"
++								data-testid="item-stock-line"
++							>
++								{{
++									stockText(
++										item.actual_qty ?? item.stock_qty ?? 0,
++										item.stock_uom || item.uom,
++										lowStockLevel(item),
++									)
++								}}
++							</p>
+ 						</div>
+ 					</div>
+ 				</div>
+@@ -842,14 +859,12 @@
+ 										'inline-block px-1.5 sm:px-3 py-0.5 sm:py-1.5 rounded-md shadow-sm',
+ 										'text-[10px] sm:text-sm font-bold cursor-pointer select-none',
+ 										'hover:scale-105 hover:shadow-md transition-all duration-200',
+-										getStockStatus(item.actual_qty ?? item.stock_qty ?? 0)
+-											.color,
+-										getStockStatus(item.actual_qty ?? item.stock_qty ?? 0)
+-											.textColor,
++										stockStatus(item).color,
++										stockStatus(item).textColor,
+ 									]"
+ 									:title="__('Check availability in other warehouses')"
+ 								>
+-									{{ Math.floor(item.actual_qty ?? item.stock_qty ?? 0) }}
++									{{ formatStockQty(item.actual_qty ?? item.stock_qty ?? 0) }}
+ 								</div>
+ 								<span v-else class="text-xs sm:text-sm text-gray-400 italic">
+ 									{{ __("N/A") }}
+@@ -1011,6 +1026,7 @@ import WarehouseAvailabilityDialog from "@/components/sale/WarehouseAvailability
+ import { useItemSearchStore } from "@/stores/itemSearch";
+ import { usePOSSettingsStore } from "@/stores/posSettings";
+ import { useStock } from "@/composables/useStock";
++import { call as frappeCall } from "frappe-ui";
+ import { useDialogState } from "@/composables/useDialogState";
+ import { useSearchInput } from "@/composables/useSearchInput";
+ import { DEFAULT_CURRENCY, formatCurrency as formatCurrencyUtil } from "@/utils/currency";
+@@ -1041,7 +1057,46 @@ const props = defineProps({
+ const emit = defineEmits(["item-selected"]);
+ 
+ // Use composables
+-const { getStockStatus } = useStock();
++const { getStockStatus, formatStockQty, stockText } = useStock();
++
++// supermarket_ke: low-stock levels per item (ERPNext reorder level for the till's warehouse,
++// else the default in Supermarket POS Settings). Cached per profile for offline use.
++const lowStockLevels = ref({ default: 10, levels: {} });
++
++async function loadLowStockLevels(profile) {
++	if (!profile) return;
++	const cacheKey = `ske_low_stock_${profile}`;
++	try {
++		const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
++		if (cached && typeof cached === "object") lowStockLevels.value = cached;
++	} catch (e) {
++		// no cache
++	}
++	try {
++		const data = await frappeCall("supermarket_ke.stock.get_low_stock_levels", {
++			pos_profile: profile,
++		});
++		if (data && typeof data === "object") {
++			lowStockLevels.value = { default: data.default ?? 10, levels: data.levels || {} };
++			try {
++				localStorage.setItem(cacheKey, JSON.stringify(lowStockLevels.value));
++			} catch (e) {
++				// storage full or blocked
++			}
++		}
++	} catch (e) {
++		// offline, or supermarket_ke not installed: keep the cached or default levels
++	}
++}
++
++function lowStockLevel(item) {
++	const level = lowStockLevels.value.levels?.[item.item_code];
++	return level ?? lowStockLevels.value.default ?? 10;
++}
++
++function stockStatus(item) {
++	return getStockStatus(item.actual_qty ?? item.stock_qty ?? 0, lowStockLevel(item));
++}
+ const settingsStore = usePOSSettingsStore();
+ const { showError, showWarning } = useToast();
+ const { isAnyDialogOpen } = useDialogState();
+@@ -1243,6 +1298,7 @@ watch(
+ 	(newProfile) => {
+ 		if (newProfile) {
+ 			itemStore.setPosProfile(newProfile);
++			loadLowStockLevels(newProfile);
+ 		}
+ 	},
+ 	{ immediate: true }
 diff --git a/POS/src/components/sale/MpesaTillDialog.vue b/POS/src/components/sale/MpesaTillDialog.vue
 new file mode 100644
 index 0000000..781dffd
@@ -598,6 +724,83 @@ index 833fdef..48f1a1d 100644
  
  	// --- Internal (non-reactive) ---
  	let autoSearchTimer = null;
+diff --git a/POS/src/composables/useStock.js b/POS/src/composables/useStock.js
+index 4d780d2..6a9b716 100644
+--- a/POS/src/composables/useStock.js
++++ b/POS/src/composables/useStock.js
+@@ -19,31 +19,36 @@ export function useStock() {
+ 	 * @returns {Object} Stock status with level, color, textColor, and label
+ 	 */
+ 	function getStockStatus(qty, lowStockThreshold = 10) {
+-		const quantity = Math.floor(qty !== undefined && qty !== null ? qty : 0);
++		// supermarket_ke: no rounding - 0.4 kg is not "out of stock"
++		const quantity = Number(qty ?? 0) || 0;
++		const threshold = Number(lowStockThreshold ?? 10) || 0;
+ 
+ 		if (quantity < 0) {
+ 			return {
+ 				level: "negative",
+ 				color: "bg-red-500",
+ 				textColor: "text-white",
++				lineColor: "text-red-600",
+ 				label: __("Negative Stock"),
+ 			};
+ 		}
+ 
+-		if (quantity === 0) {
++		if (quantity <= 0.0005) {
+ 			return {
+ 				level: "out",
+ 				color: "bg-red-500",
+ 				textColor: "text-white",
++				lineColor: "text-red-600",
+ 				label: __("Out of Stock"),
+ 			};
+ 		}
+ 
+-		if (quantity <= lowStockThreshold) {
++		if (quantity <= threshold) {
+ 			return {
+ 				level: "low",
+ 				color: "bg-amber-500",
+ 				textColor: "text-white",
++				lineColor: "text-amber-600",
+ 				label: __("Low Stock"),
+ 			};
+ 		}
+@@ -52,11 +57,32 @@ export function useStock() {
+ 			level: "safe",
+ 			color: "bg-green-500",
+ 			textColor: "text-white",
++			lineColor: "text-green-700",
+ 			label: __("In Stock"),
+ 		};
+ 	}
+ 
++	/**
++	 * supermarket_ke: stock quantity for display - whole numbers without decimals,
++	 * others with up to 3 decimals and no trailing zeros (24, 0.735, 12.5).
++	 */
++	function formatStockQty(qty) {
++		const quantity = Number(qty ?? 0) || 0;
++		return String(Math.round(quantity * 1000) / 1000);
++	}
++
++	/** supermarket_ke: the stock line under the price, e.g. "0.735 Kg left" or "Out of stock". */
++	function stockText(qty, uom, lowStockThreshold = 10) {
++		const status = getStockStatus(qty, lowStockThreshold);
++		if (status.level === "out") return __("Out of stock");
++		if (status.level === "negative") return __("Negative stock: {0} {1}", [formatStockQty(qty), uom || ""]);
++		const text = __("{0} {1} left", [formatStockQty(qty), uom || ""]);
++		return status.level === "low" ? `${text} · ${__("Low")}` : text;
++	}
++
+ 	return {
+ 		getStockStatus,
++		formatStockQty,
++		stockText,
+ 	};
+ }
 diff --git a/POS/src/utils/printInvoice.js b/POS/src/utils/printInvoice.js
 index 2a4898b..3da5e92 100644
 --- a/POS/src/utils/printInvoice.js

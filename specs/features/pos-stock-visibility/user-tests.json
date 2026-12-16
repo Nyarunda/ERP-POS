@@ -1,0 +1,58 @@
+{
+  "feature": "pos-stock-visibility",
+  "title": "Stock at the till",
+  "scripts": [
+    {
+      "id": "1",
+      "title": "Cashier sees what is left of each item",
+      "who": "Cashier (POSNext Cashier role)",
+      "where": "POSNext till (/pos), item list",
+      "prepare": "Demo data (run the demo setup), or four stock items in the till's warehouse: one with 24, one weighed item with 0.735 kg, one with 4 and a Re-order Level of 6, one with none. Plus one non-stock item.",
+      "steps": [
+        "Sign in and open a shift on Till 1.",
+        "Look at each item card in the grid.",
+        "Click the list-view button next to the grid button and look at the Qty column."
+      ],
+      "expected": "Under the price: \"24 Nos left\" in green, \"0.735 Kg left\" in green, \"4 Nos left · Low\" in amber, \"Out of stock\" in red. The corner badges show 24, 0.735, 4 and 0 in the same colours. The non-stock item has no stock line or badge. List view shows the same numbers and colours.",
+      "covers": [
+        "acceptance 5",
+        "acceptance 6",
+        "acceptance 8"
+      ]
+    },
+    {
+      "id": "2",
+      "title": "Stock goes down as you sell",
+      "who": "Cashier (POSNext Cashier role)",
+      "where": "POSNext till (/pos), on two tills or two browser windows",
+      "prepare": "An item with 5 left. Two tills open on the same warehouse.",
+      "steps": [
+        "On the first till, add 2 of the item to the cart and look at its card.",
+        "Complete the sale (cash).",
+        "Look at the same item on the second till."
+      ],
+      "expected": "The first till shows \"3 Nos left\" as soon as the items are in the cart. After the sale the second till also shows 3 within a few seconds, without reloading.",
+      "covers": [
+        "acceptance 7"
+      ]
+    },
+    {
+      "id": "3",
+      "title": "Manager sets when an item counts as low",
+      "who": "Stock manager",
+      "where": "Item > Auto Re-order; Supermarket POS Settings",
+      "prepare": "An item with 8 left and no re-order level.",
+      "steps": [
+        "Open Supermarket POS Settings and set Low Stock Level to 5. Save.",
+        "Reload the till: the item is green.",
+        "Open the item, section Auto Re-order, add a row for the till's warehouse with Re-order Level 10. Save.",
+        "Reload the till."
+      ],
+      "expected": "With the default at 5 the item shows \"8 Nos left\" in green. After the re-order level of 10 it shows \"8 Nos left · Low\" in amber.",
+      "covers": [
+        "acceptance 1",
+        "acceptance 2"
+      ]
+    }
+  ]
+}

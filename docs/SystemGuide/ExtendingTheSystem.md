@@ -4,7 +4,7 @@
 
 | You want to change | Go to |
 |---|---|
-| Server logic, new records, reports, print formats | `apps/supermarket_ke/supermarket_ke/` (module per area: `till/`, `scale.py`, `receipt.py`, `etims.py`; DocTypes, reports and print formats under `supermarket_ke/`) |
+| Server logic, new records, reports, print formats | `apps/supermarket_ke/supermarket_ke/` (module per area: `till/`, `scale.py`, `stock.py`, `receipt.py`, `etims.py`; DocTypes, reports and print formats under `supermarket_ke/`) |
 | Custom fields on ERPNext DocTypes, permissions | `apps/supermarket_ke/supermarket_ke/setup/install.py` (applied on every migrate) |
 | The till screen | The POSNext patch, `posnext_mpesa/supermarket-ke-posnext.patch` (skill `posnext-patch`) |
 | Scale labels in POSNext | `apps/barcode_resolver` (adapter only) |

@@ -20,6 +20,9 @@ The same patch also:
 * **waits for KRA eTIMS** to sign the invoice before printing, up to the time set in *Supermarket POS Settings*. The CU number and QR code then appear on the slip. This works with silent (QZ Tray) printing too;
 * removes BrainWise's demo-banner links, which failed to load on every page;
 * fixes a missing import in POSNext's `get_receivable_accounts`, which crashed "Pay on Receivable Account".
+* shows **remaining stock** on every stock item in the item list, with its unit and without rounding down
+  (**0.735 Kg left**, not 0), coloured amber at the item's re-order level (or *Supermarket POS Settings* >
+  **Low Stock Level**) and red when out;
 * fixes POSNext's **End-of-Day (shift closing) report**. It asked for a POS Profile field `address` that doesn't exist (*"Unknown column 'address'"*), so it never printed. It now prints the street and town of the profile's *Company Address*.
 
 Tested on ERPNext v15.129.0 with POSNext `version-15` (commit 4314b03, June 2026) in a real browser, as a cashier with only the POSNext Cashier role:

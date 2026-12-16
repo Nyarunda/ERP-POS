@@ -17,12 +17,12 @@ Built before the spec loop, in direct commits; user test scripts for what still 
 | 4 | **POSNext integration**: M-Pesa dialog, weighed-quantity fix, auto-add, print format, eTIMS wait, cashier permission, EOD report fix | `specs/features/posnext-till/` | 2b7b7a7, 6ba1863 | eTIMS on a real KRA device with `kenya_compliance`; supervisor fixing a refused offline sale |
 | 5 | **Reconciliation, refunds and callback security** | `specs/features/mpesa-till/` | 2b7b7a7 | A week on *Log only* before switching the IP check to *Block* |
 | 6 | **Docker, production setup, CI, smoke test with report** | (before the spec loop) | 2b7b7a7, b0f7fae | Production deploy on a real server with HTTPS |
+| 7 | **Working rules**: `AGENTS.md`, specs, skills, system guide, CHANGELOG, user-test workbook | — | PR #1 | — |
+| 8 | **Stock at the till**: remaining stock with units on POSNext's item list, low levels from re-order levels | `specs/features/pos-stock-visibility/` | PR #2 | Live update across two tills; changing low levels (user tests 2 and 3) |
 
 ## In progress
 
-| # | Feature | Spec | Branch |
-|---|---|---|---|
-| 7 | **Working rules** (this file, `AGENTS.md`, skills, system guide, CHANGELOG, user-test workbook) | — | `chore/working-rules` |
+Nothing.
 
 ## Next (in order): what makes us competitive
 
@@ -32,7 +32,6 @@ close the gaps, most valuable first.
 
 | # | Feature | Why | Done when |
 |---|---|---|---|
-| 8 | **Stock at the till**: remaining stock with units and decimals on every item in POSNext, low-stock colours from each item's reorder level, live after each sale | Cashiers cannot see what is left; POSNext rounds 0.735 kg down to 0 | Cashier sees "0.735 kg", "24 Nos", "Out" correctly; low levels per item |
 | 9 | **Owner dashboard**: today's sales per till and cashier, cash vs M-Pesa, unbacked M-Pesa, top items, low stock, on a phone | Owners buy on "see my shop from anywhere" | A phone-sized page an owner can read in 10 seconds |
 | 10 | **Supervisor approvals and shrinkage control**: PIN approval for voids, line deletes, discounts over a limit, returns and price overrides; audit log; cash variance per cashier | Theft and mistakes at the till are the biggest hidden cost | Each sensitive action needs a supervisor PIN and is logged |
 | 11 | **Digital receipts**: SMS / WhatsApp receipt with the eTIMS invoice number on request at the till | Customers and KRA verification; saves paper | Cashier enters a phone; receipt arrives with the KRA invoice number |
