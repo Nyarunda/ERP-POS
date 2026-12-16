@@ -38,9 +38,9 @@ function render_subscription(frm, s) {
         Cancelled: __("This subscription is closed and cannot be renewed. Start a new subscription for the shop if it returns."),
     }[d.status];
     const [color, icon] = {
-        Trial: ["blue", "clock"], Active: ending || left < 0 ? ["orange", "triangle-alert"] : ["green", "check"], "Past Due": ["orange", "triangle-alert"],
-        Grace: ["orange", "triangle-alert"], Suspended: ["red", "lock"], Cancelled: ["gray", "x"],
-    }[d.status] || ["gray", "info"];
+        Trial: ["blue", "calendar"], Active: ending || left < 0 ? ["orange", "solid-warning"] : ["green", "check"], "Past Due": ["orange", "solid-warning"],
+        Grace: ["orange", "solid-warning"], Suspended: ["red", "lock"], Cancelled: ["gray", "close"],
+    }[d.status] || ["gray", "solid-info"];
 
     // Period progress
     let period_note = "", bar = null;

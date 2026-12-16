@@ -17,6 +17,24 @@ def install():
     fill_new_settings_defaults()
     if not frappe.db.get_single_value("Control Settings", "default_plan") and frappe.db.exists("SaaS Plan", "Starter"):
         frappe.db.set_single_value("Control Settings", "default_plan", "Starter")
+    complete_setup()
+
+
+def complete_setup():
+    """The admin site needs no setup wizard (it has no ERPNext company): Kenyan defaults, then the desk opens straight
+    on the Control Center."""
+    if frappe.db.exists("Installed Application", {"app_name": "erpnext"}):
+        return  # never on a shop's site (pos_control must not be installed there anyway)
+    for field, value in (("country", "Kenya"), ("time_zone", "Africa/Nairobi"), ("currency", "KES"),
+                         ("language", "en"), ("date_format", "dd-mm-yyyy"), ("float_precision", "2")):
+        if not frappe.db.get_single_value("System Settings", field):
+            frappe.db.set_single_value("System Settings", field, value)
+    frappe.db.set_default("currency", "KES")  # what prices are shown in (there is no ERPNext company here)
+    frappe.db.set_default("country", "Kenya")
+    frappe.db.set_single_value("System Settings", "setup_complete", 1)
+    frappe.db.set_value("Installed Application", {"app_name": "frappe"}, "is_setup_complete", 1)
+    frappe.db.set_default("desktop:home_page", "shops-overview")  # a desk Page (v15 loads it as one)
+    frappe.clear_cache()
 
 
 def after_migrate():

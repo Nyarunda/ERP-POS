@@ -37,6 +37,10 @@ Shop side in `supermarket_ke`: `first_admin.py`, `suspension.py` (`before_reques
 - Every operation on shop sites goes in `tests/e2e.py` when it can be checked end to end; Frappe tests mock the CLI.
 - v15 differences from Realty: Workspace instead of the v16 sidebar, `/app` routes, `except (A, B)`, PyMySQL,
   no `clear_system_settings_cache`, `bench execute` hides a function's own error behind `NameError`.
+  `frappe.xcall(method, args, "GET")` posts on v15: use `pos_control.get(method, args)` for GET-only methods.
+  A Page and a Workspace must not share a route (the overview is `shops-overview`; the workspace is
+  `control-center`). `desktop:home_page` must name a Page. Icons: v15's set (`calendar`, `solid-warning`, ...).
+- The admin site skips Frappe's setup wizard (`setup.complete_setup`: Kenya, KES, home = Shops Overview).
 
 ## Run
 

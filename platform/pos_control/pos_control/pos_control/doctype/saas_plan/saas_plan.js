@@ -21,7 +21,7 @@ function render_plan_summary(frm) {
         ${s ? pos_control.tile(__("Monthly revenue"), pos_control.money(s.mrr), __("from Active subscriptions")) : ""}
     </div>`;
     const disabled = !frm.is_new() && !frm.doc.enabled
-        ? pos_control.hero("gray", "eye-off", __("Disabled"), __("New subscriptions cannot pick this plan. Shops already on it keep it until they move to another plan.")) : "";
+        ? pos_control.hero("gray", "hide", __("Disabled"), __("New subscriptions cannot pick this plan. Shops already on it keep it until they move to another plan.")) : "";
     if (frm.is_new()) return $w.html(`<div class="scx">${tiles(null)}</div>`);
     frappe.call({ method: "pos_control.api.plan_summary", args: { plan: frm.doc.name }, type: "GET" })
         .then(({ message: s }) => $w.html(`<div class="scx">${disabled}${tiles(s)}</div>`));

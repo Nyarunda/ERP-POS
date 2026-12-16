@@ -22,7 +22,7 @@ shop's own site at `<address>.<platform domain>` on the same server. The site ha
   **Tills** is how many enabled tills (POS Profiles) a shop on the plan may have. Use 0 for no limit.
 - Set up a default outgoing **Email Account**, or welcome emails cannot be sent.
 
-**Onboard a shop.** Open **Control Center** and click **Onboard a Shop**.
+**Onboard a shop.** The admin site opens on **Shops Overview** (also under **Control Center**); click **Onboard a Shop**.
 1. Enter the shop's name, the owner's email and phone. The **Address** is suggested from the name
    (`Mama Mboga Supermarket` → `mama-mboga`) and checked as you type.
 2. Choose the **plan**.

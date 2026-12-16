@@ -1,6 +1,6 @@
 // Control Center: the admin site's front page. How many shops are where, and what needs a platform admin now.
-frappe.pages["control-center"].on_page_load = function (wrapper) {
-    const page = frappe.ui.make_app_page({ parent: wrapper, title: __("Control Center"), single_column: true });
+frappe.pages["shops-overview"].on_page_load = function (wrapper) {
+    const page = frappe.ui.make_app_page({ parent: wrapper, title: __("Shops Overview"), single_column: true });
     page.set_primary_action(__("Onboard a Shop"), () => pos_control.onboard_shop(), "add");
     page.add_menu_item(__("Control Settings"), () => frappe.set_route("Form", "Control Settings"));
     const root = document.createElement("div");
@@ -10,7 +10,7 @@ frappe.pages["control-center"].on_page_load = function (wrapper) {
     const go = (doctype, filters) => { frappe.route_options = { ...(filters || {}) }; frappe.set_route("List", doctype); };
 
     const COUNTS = [
-        ["companies", __("Shops"), "SaaS Client", {}],
+        ["shops", __("Shops"), "SaaS Client", {}],
         ["active", __("Live"), "SaaS Client", { status: "Active" }],
         ["onboarding", __("Being onboarded"), "SaaS Client", { status: ["in", ["Draft", "Pending Approval", "Approved", "Pending", "Provisioning"]] }],
         ["trials", __("On free trial"), "SaaS Subscription", { status: "Trial" }],
@@ -21,8 +21,8 @@ frappe.pages["control-center"].on_page_load = function (wrapper) {
 
     function load() {
         Promise.all([
-            frappe.xcall("pos_control.api.overview", {}, "GET"),
-            frappe.xcall("pos_control.api.operations_queue", { per_group: 4 }, "GET"),
+            pos_control.get("pos_control.api.overview", {}),
+            pos_control.get("pos_control.api.operations_queue", { per_group: 4 }),
         ]).then(([o, q]) => {
             const counts = COUNTS.map(([key, label], i) =>
                 `<button type="button" class="pm-count" data-i="${i}"><span>${label}</span><b>${o[key]}</b></button>`).join("");
@@ -58,6 +58,6 @@ frappe.pages["control-center"].on_page_load = function (wrapper) {
     load();
 };
 
-frappe.pages["control-center"].on_page_show = function () {
+frappe.pages["shops-overview"].on_page_show = function () {
     pos_control.trigger_refresh && pos_control.trigger_refresh();
 };

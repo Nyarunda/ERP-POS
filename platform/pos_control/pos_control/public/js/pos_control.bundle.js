@@ -1,6 +1,9 @@
 // Shared admin-site helpers (loaded on every desk page of the admin site only).
 frappe.provide("pos_control");
 
+// A GET call that returns the message, like frappe.xcall (whose type argument exists only from Frappe v16)
+pos_control.get = (method, args = {}) => frappe.call({ method, args, type: "GET" }).then((r) => r.message);
+
 // Shared pieces for the Plan and Subscription forms
 Object.assign(pos_control, {
     hero(color, icon, title, text, extra = "") {
@@ -49,7 +52,7 @@ pos_control.record_payment = function (subscription, price, after) {
 // address, approves it and queues its site (pos_control.wizard.onboard_company). Every step keeps its usual checks.
 pos_control.onboard_shop = function (defaults = {}) {
     const esc = (s) => frappe.utils.escape_html(s == null ? "" : String(s));
-    frappe.xcall("pos_control.wizard.options", {}, "GET").then((o) => {
+    pos_control.get("pos_control.wizard.options", {}).then((o) => {
         if (!o.plans.length) {
             return frappe.msgprint({ title: __("No plans yet"), indicator: "orange",
                 message: __("Create at least one plan first (Plans): every shop starts on a plan."),
@@ -59,7 +62,7 @@ pos_control.onboard_shop = function (defaults = {}) {
         const state = { plan: defaults.plan || o.defaults.plan, start: o.defaults.start, when: o.defaults.when,
                         slug_touched: false, slug: null, slug_ok: false, timer: null };
         const START = [
-            ["Free trial", "clock", __("Free trial"), __("Site now, pay before the trial ends")],
+            ["Free trial", "calendar", __("Free trial"), __("Site now, pay before the trial ends")],
             ["Paid", "check", __("Paid now"), __("Record the payment received")],
             ["Internal / Demo", "tool", __("Internal / demo"), __("No billing")],
         ];
@@ -116,8 +119,8 @@ pos_control.onboard_shop = function (defaults = {}) {
             state.timer = setTimeout(() => {
                 const typed = d.get_value("slug"), name = d.get_value("company_name");
                 if (!typed && !name) return;
-                frappe.xcall("pos_control.wizard.check_slug", { slug: state.slug_touched ? typed : null, company_name: name,
-                    domain: d.get_value("platform_domain") || o.platform_domain }, "GET")
+                pos_control.get("pos_control.wizard.check_slug", { slug: state.slug_touched ? typed : null, company_name: name,
+                    domain: d.get_value("platform_domain") || o.platform_domain })
                     .then((r) => {
                         state.slug = r.slug; state.slug_ok = r.ok;
                         if (!state.slug_touched && d.get_value("slug") !== r.slug) d.fields_dict.slug.set_input(r.slug);

@@ -106,7 +106,7 @@ function provisioning_dialog(frm) {
     const box = (tone, title, body) => `<div style="display:flex;gap:6px;margin-bottom:14px">${body.steps}</div>
         <div style="font-weight:600;color:var(--${tone}-600);margin-bottom:6px">${title}</div>${body.text || ""}`;
 
-    const poll = () => frappe.xcall("pos_control.api.provisioning_progress", { client: frm.doc.name }, "GET").then((p) => {
+    const poll = () => pos_control.get("pos_control.api.provisioning_progress", { client: frm.doc.name }).then((p) => {
         if (done) return;
         const j = p.job, more = (s) => `<div class="text-muted small" style="margin-top:6px">${s}</div>`;
         const link = j ? `<a href="/app/saas-provisioning-job/${encodeURIComponent(j.name)}">${esc(j.name)}</a>` : "";
@@ -176,7 +176,7 @@ async function render_overview(frm) {
     const d = frm.doc, esc = frappe.utils.escape_html, day = (x) => (x ? frappe.datetime.str_to_user(x) : "");
     const [ready, sub, job, domains] = await Promise.all([
         ["Draft", "Pending Approval", "Approved", "Pending", "Failed"].includes(d.status)
-            ? frappe.xcall("pos_control.onboarding.status", { client: d.name }, "GET").catch(() => null) : null,
+            ? pos_control.get("pos_control.onboarding.status", { client: d.name }).catch(() => null) : null,
         d.subscription ? frappe.db.get_value("SaaS Subscription", d.subscription, ["plan", "status", "ends_on", "billing_exception"])
             .then((r) => r.message) : null,
         frappe.db.get_list("SaaS Provisioning Job", { filters: { client: d.name }, fields: ["name", "status", "attempts", "last_error", "modified"],
@@ -268,7 +268,7 @@ function open_site(frm) {
 
 // An ERP-POS site already on this bench (made by hand) given to an approved shop instead of building one
 function link_existing_site(frm) {
-    frappe.xcall("pos_control.sites.unlinked_sites", {}, "GET").then((sites) => {
+    pos_control.get("pos_control.sites.unlinked_sites", {}).then((sites) => {
         if (!sites.length) return frappe.msgprint(__("There is no ERP-POS site on this bench that another shop is not already using."));
         frappe.prompt([{ fieldname: "site", fieldtype: "Select", label: __("Site"), options: sites, reqd: 1,
                          description: __("It must answer with supermarket_ke installed. Its Administrator password is not known here.") }],

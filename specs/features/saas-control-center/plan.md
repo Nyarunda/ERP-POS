@@ -28,7 +28,7 @@
 | App | `platform/pos_control/` | New Frappe app (pyproject, hooks, modules.txt, setup) |
 | DocTypes | Control Settings (single), Control Platform Domain (table), SaaS Plan, SaaS Client, SaaS Subscription, SaaS Domain, SaaS Provisioning Job | From `property_control`, billing/backup/M-Pesa fields removed; Plan `max_tills`; Subscription `start_type` Free Trial / Paid / Internal / Demo with `payment_reference` |
 | Modules | `config.py`, `policy.py`, `onboarding.py`, `wizard.py`, `provisioner.py`, `sites.py`, `suspension.py`, `domains.py` (subdomains + TLS ask), `welcome.py`, `alerts.py`, `api.py`, `setup.py` | Ported; `provisioner` also creates the shop's user and writes plan limits |
-| Desk | Workspace *Control Center*, `pos_control.bundle.js` (Onboard a Shop dialog, form buttons) | |
+| Desk | Workspace *Control Center*, page *Shops Overview* (`/app/shops-overview`, the admin desk's home), `pos_control.bundle.js` (Onboard a Shop dialog, form buttons) | |
 | Roles | Platform Admin | Created on install |
 | supermarket_ke | `suspension.py`, `plan_limits.py`, hooks | Suspended page; till limit |
 | Docker | `Dockerfile` (+ `pos_control`), `apps.json`, `compose.yaml` (`SITE_NAME_HEADER`, worker env), `compose.prod.yaml` (host routing, Caddy on-demand TLS, alias, `POS_DB_ROOT_PASSWORD`), `resources/Caddyfile`, `.env.example` | |
