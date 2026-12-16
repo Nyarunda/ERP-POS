@@ -123,8 +123,14 @@ jobs:
             code=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: $host" "http://localhost:8080/api/method/ping")
             echo "$host -> $code"; test "$code" = "200"
           done
-          code=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: admin.localhost" "http://localhost:8080/app/control-center")
-          echo "/app/control-center -> $code"; test "$code" = "200" -o "$code" = "302" -o "$code" = "303"
+          # signed out, the desk redirects to the login page
+          code=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: admin.localhost" "http://localhost:8080/app/shops-overview")
+          echo "/app/shops-overview -> $code"; test "$code" = "200" -o "$code" = "301" -o "$code" = "302"
+          code=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: admin.localhost" "http://localhost:8080/login")
+          echo "/login -> $code"; test "$code" = "200"
+          # a name that is no site gets no site
+          code=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: nobody.localhost" "http://localhost:8080/api/method/ping")
+          echo "nobody.localhost -> $code"; test "$code" = "404"
       - name: Caddy's certificate check answers (inside the network, by the admin site's name)
         run: |
           docker compose -f docker/compose.yaml -f docker/compose.saas.yaml exec -T backend python3 -c "
