@@ -1,0 +1,230 @@
+{
+ "autoname": "field:slug",
+ "creation": "2026-10-25 20:00:00.000000",
+ "custom": 0,
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "overview_html",
+  "company_section",
+  "company_name",
+  "county",
+  "slug",
+  "admin_email",
+  "contact_phone",
+  "company_column",
+  "subscription",
+  "status",
+  "sb_site",
+  "canonical_site",
+  "database_name",
+  "welcome_sent_on",
+  "platform_domain",
+  "primary_domain",
+  "site_column",
+  "site_admin_password",
+  "approval_section",
+  "approved_by",
+  "approved_on",
+  "approval_column",
+  "approval_note",
+  "notes_section",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "overview_html",
+   "fieldtype": "HTML",
+   "label": "Overview"
+  },
+  {
+   "fieldname": "company_section",
+   "fieldtype": "Section Break",
+   "label": "Shop"
+  },
+  {
+   "fieldname": "company_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Shop Name",
+   "reqd": 1
+  },
+  {
+   "description": "Where the shop is (for growth by county).",
+   "fieldname": "county",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "County",
+   "options": "\nBaringo\nBomet\nBungoma\nBusia\nElgeyo-Marakwet\nEmbu\nGarissa\nHoma Bay\nIsiolo\nKajiado\nKakamega\nKericho\nKiambu\nKilifi\nKirinyaga\nKisii\nKisumu\nKitui\nKwale\nLaikipia\nLamu\nMachakos\nMakueni\nMandera\nMarsabit\nMeru\nMigori\nMombasa\nMurang'a\nNairobi\nNakuru\nNandi\nNarok\nNyamira\nNyandarua\nNyeri\nSamburu\nSiaya\nTaita-Taveta\nTana River\nTharaka-Nithi\nTrans Nzoia\nTurkana\nUasin Gishu\nVihiga\nWajir\nWest Pokot"
+  },
+  {
+   "description": "Lower-case letters, digits and hyphens. The shop's address is <slug>.<platform domain>; never changes.",
+   "fieldname": "slug",
+   "fieldtype": "Data",
+   "label": "Address (slug)",
+   "reqd": 1,
+   "set_only_once": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "admin_email",
+   "fieldtype": "Data",
+   "label": "Contact Email",
+   "options": "Email",
+   "reqd": 1
+  },
+  {
+   "fieldname": "contact_phone",
+   "fieldtype": "Data",
+   "label": "Contact Phone",
+   "options": "Phone"
+  },
+  {
+   "fieldname": "company_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "subscription",
+   "fieldtype": "Link",
+   "label": "Subscription",
+   "options": "SaaS Subscription",
+   "read_only": 1
+  },
+  {
+   "default": "Draft",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "hidden": 1,
+   "label": "Status",
+   "options": "Draft\nPending Approval\nApproved\nRejected\nPending\nProvisioning\nActive\nSuspended\nFailed",
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "depends_on": "eval:doc.canonical_site",
+   "fieldname": "sb_site",
+   "fieldtype": "Section Break",
+   "label": "Site"
+  },
+  {
+   "fieldname": "canonical_site",
+   "fieldtype": "Data",
+   "label": "Site",
+   "read_only": 1,
+   "unique": 1
+  },
+  {
+   "description": "sch_<slug> for sites created by the provisioner; older sites keep the name Frappe gave them.",
+   "fieldname": "database_name",
+   "fieldtype": "Data",
+   "label": "Database",
+   "read_only": 1
+  },
+  {
+   "description": "When the shop's contact was last emailed their address and a link to set their password.",
+   "fieldname": "welcome_sent_on",
+   "fieldtype": "Datetime",
+   "label": "Welcome Email Sent",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "description": "Which of the platform's domains the shop's address is on (<shop>.<this domain>).",
+   "fieldname": "platform_domain",
+   "fieldtype": "Data",
+   "label": "Platform Domain",
+   "read_only": 1
+  },
+  {
+   "fieldname": "primary_domain",
+   "fieldtype": "Data",
+   "label": "Primary Domain",
+   "read_only": 1
+  },
+  {
+   "fieldname": "site_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "site_admin_password",
+   "fieldtype": "Password",
+   "label": "Site Administrator Password",
+   "no_copy": 1,
+   "print_hide": 1,
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "depends_on": "eval:doc.approved_on || doc.status == 'Rejected'",
+   "fieldname": "approval_section",
+   "fieldtype": "Section Break",
+   "label": "Approval"
+  },
+  {
+   "fieldname": "approved_by",
+   "fieldtype": "Link",
+   "label": "Approved By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "approved_on",
+   "fieldtype": "Datetime",
+   "label": "Approved On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "approval_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "approval_note",
+   "fieldtype": "Small Text",
+   "label": "Approval / Rejection Note",
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "notes_section",
+   "fieldtype": "Section Break",
+   "label": "Notes"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  }
+ ],
+ "is_submittable": 0,
+ "istable": 0,
+ "modified": "2026-12-16 23:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "POS Control",
+ "name": "SaaS Client",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 0,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Platform Admin",
+   "write": 1
+  }
+ ],
+ "show_title_field_in_link": 1,
+ "title_field": "company_name",
+ "track_changes": 1
+}

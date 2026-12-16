@@ -1,0 +1,226 @@
+{
+ "creation": "2026-10-26 18:00:00.000000",
+ "custom": 0,
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "onboarding_tab",
+  "onboarding_section",
+  "default_plan",
+  "default_trial_days",
+  "onboarding_column",
+  "default_start",
+  "build_on_onboard",
+  "communications_tab",
+  "events_section",
+  "notify_welcome",
+  "cb_events",
+  "notify_status",
+  "branding_section",
+  "brand_name",
+  "brand_tagline",
+  "support_email",
+  "support_phone",
+  "cb_branding",
+  "brand_color",
+  "accent_color",
+  "platform_tab",
+  "platform_domain",
+  "platform_domains",
+  "cb_platform",
+  "local_provisioner",
+  "site_domain",
+  "site_apps",
+  "bench_path"
+ ],
+ "fields": [
+  {
+   "fieldname": "onboarding_tab",
+   "fieldtype": "Tab Break",
+   "label": "Onboarding"
+  },
+  {
+   "description": "Defaults for Onboard a Shop: one form that registers a shop, starts its trial or records its first payment, claims its address and builds its site.",
+   "fieldname": "onboarding_section",
+   "fieldtype": "Section Break",
+   "label": "New Shops"
+  },
+  {
+   "fieldname": "default_plan",
+   "fieldtype": "Link",
+   "label": "Default plan",
+   "options": "SaaS Plan"
+  },
+  {
+   "default": "14",
+   "fieldname": "default_trial_days",
+   "fieldtype": "Int",
+   "label": "Free trial length (days)",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "onboarding_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Free trial",
+   "fieldname": "default_start",
+   "fieldtype": "Select",
+   "label": "New shops usually start with",
+   "options": "Free trial\nPaid\nInternal / Demo"
+  },
+  {
+   "default": "1",
+   "description": "Off: new shops wait in Pending Approval for another platform admin.",
+   "fieldname": "build_on_onboard",
+   "fieldtype": "Check",
+   "label": "Approve and build the site straight away"
+  },
+  {
+   "fieldname": "communications_tab",
+   "fieldtype": "Tab Break",
+   "label": "Communications"
+  },
+  {
+   "description": "Platform admins are alerted in the bell (and by email) about failed builds and domains going live.",
+   "fieldname": "events_section",
+   "fieldtype": "Section Break",
+   "label": "What Shops Are Told"
+  },
+  {
+   "default": "1",
+   "fieldname": "notify_welcome",
+   "fieldtype": "Check",
+   "label": "Site ready (welcome)"
+  },
+  {
+   "fieldname": "cb_events",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "1",
+   "fieldname": "notify_status",
+   "fieldtype": "Check",
+   "label": "Suspended / resumed"
+  },
+  {
+   "description": "How the platform appears in every email to shops, and on a suspended shop's page.",
+   "fieldname": "branding_section",
+   "fieldtype": "Section Break",
+   "label": "Branding"
+  },
+  {
+   "default": "ERP-POS",
+   "fieldname": "brand_name",
+   "fieldtype": "Data",
+   "label": "Name in Emails"
+  },
+  {
+   "default": "Manage Properties. Automate Operations. Grow Revenue.",
+   "description": "Under the name in every email.",
+   "fieldname": "brand_tagline",
+   "fieldtype": "Data",
+   "label": "Tagline"
+  },
+  {
+   "description": "Where shops are told to write. Blank: the default outgoing email address.",
+   "fieldname": "support_email",
+   "fieldtype": "Data",
+   "label": "Support Email",
+   "options": "Email"
+  },
+  {
+   "fieldname": "support_phone",
+   "fieldtype": "Data",
+   "label": "Support Phone",
+   "options": "Phone"
+  },
+  {
+   "fieldname": "cb_branding",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "#1b3a6b",
+   "description": "The email header band and links.",
+   "fieldname": "brand_color",
+   "fieldtype": "Color",
+   "label": "Main Colour"
+  },
+  {
+   "default": "#2e7d32",
+   "description": "Buttons and highlights.",
+   "fieldname": "accent_color",
+   "fieldtype": "Color",
+   "label": "Accent Colour"
+  },
+  {
+   "fieldname": "platform_tab",
+   "fieldtype": "Tab Break",
+   "label": "Platform"
+  },
+  {
+   "description": "The domain shops get addresses under, e.g. dukapos.co.ke gives mama-mboga.dukapos.co.ke. Needs a wildcard DNS record *.<domain> pointing at the server.",
+   "fieldname": "platform_domain",
+   "fieldtype": "Data",
+   "label": "Platform Domain"
+  },
+  {
+   "description": "The platform's own domains for shop addresses (<shop>.<domain>). One is the Default; each needs a wildcard DNS record and a certificate on the server (server/README.md).",
+   "fieldname": "platform_domains",
+   "fieldtype": "Table",
+   "label": "Platform Domains",
+   "options": "Control Platform Domain"
+  },
+  {
+   "fieldname": "cb_platform",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Turns queued sites into real ones on this bench. Builds them as the database account whose password is in the server's secrets file, /etc/property-control/secrets.env (README: Secrets).",
+   "fieldname": "local_provisioner",
+   "fieldtype": "Check",
+   "label": "Create shop sites on this server"
+  },
+  {
+   "description": "Leave empty: each shop's site is named after its address. Set to localhost to try the Control Center on a PC (shops at <address>.localhost).",
+   "fieldname": "site_domain",
+   "fieldtype": "Data",
+   "label": "Shop Site Domain"
+  },
+  {
+   "default": "erpnext\npos_next\nsupermarket_ke\nbarcode_resolver",
+   "description": "One per line, in install order.",
+   "fieldname": "site_apps",
+   "fieldtype": "Small Text",
+   "label": "Apps on Each Shop Site"
+  },
+  {
+   "description": "Leave blank to use this bench.",
+   "fieldname": "bench_path",
+   "fieldtype": "Data",
+   "label": "Bench Path"
+  }
+ ],
+ "issingle": 1,
+ "istable": 0,
+ "modified": "2026-12-16 23:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "POS Control",
+ "name": "Control Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "role": "Platform Admin",
+   "write": 1
+  }
+ ],
+ "track_changes": 1
+}

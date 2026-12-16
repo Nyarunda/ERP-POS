@@ -1,0 +1,97 @@
+{
+ "autoname": "field:plan_name",
+ "creation": "2026-10-25 20:00:00.000000",
+ "custom": 0,
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "summary_html",
+  "details_section",
+  "plan_name",
+  "enabled",
+  "description",
+  "cb_price",
+  "monthly_price",
+  "max_tills"
+ ],
+ "fields": [
+  {
+   "fieldname": "summary_html",
+   "fieldtype": "HTML"
+  },
+  {
+   "fieldname": "details_section",
+   "fieldtype": "Section Break",
+   "label": "Plan"
+  },
+  {
+   "fieldname": "plan_name",
+   "fieldtype": "Data",
+   "label": "Plan Name",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "default": 1,
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled"
+  },
+  {
+   "description": "Who the plan is for.",
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Description"
+  },
+  {
+   "fieldname": "cb_price",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": 0,
+   "description": "Monthly recurring revenue counts this for every Active subscription.",
+   "fieldname": "monthly_price",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Monthly Price (KES)"
+  },
+  {
+   "default": "1",
+   "description": "How many tills (POS Profiles) a shop on this plan may have enabled. 0 = no limit.",
+   "fieldname": "max_tills",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Tills",
+   "non_negative": 1
+  }
+ ],
+ "is_submittable": 0,
+ "istable": 0,
+ "modified": "2026-12-16 23:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "POS Control",
+ "name": "SaaS Plan",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 0,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Platform Admin",
+   "write": 1
+  }
+ ],
+ "track_changes": 1
+}
