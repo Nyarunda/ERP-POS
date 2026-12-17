@@ -1,0 +1,66 @@
+{
+  "feature": "go-live-payments",
+  "title": "M-Pesa go-live fixes",
+  "scripts": [
+    {
+      "id": "1",
+      "title": "A real M-Pesa payment reaches the till and is logged",
+      "who": "Cashier, then accountant",
+      "where": "POSNext till; desk > Mpesa Callback Log",
+      "prepare": "Production till with C2B URLs registered. A phone with M-Pesa.",
+      "steps": [
+        "Pay KES 1 to the till number from the phone.",
+        "On the till, open the M-Pesa payment list.",
+        "In the desk, open Mpesa Callback Log."
+      ],
+      "expected": "The payment shows on the till within seconds. The callback log has one C2B entry for its receipt, status Processed.",
+      "covers": [
+        "what 1"
+      ]
+    },
+    {
+      "id": "2",
+      "title": "A cashier only sees their own till's payments",
+      "who": "Two cashiers, each assigned to a different till",
+      "where": "POS Profile > Applicable for Users; POSNext till",
+      "prepare": "Two tills, each with one cashier listed. A payment received on Till 2.",
+      "steps": [
+        "Sign in as the Till 1 cashier and open the M-Pesa payment list.",
+        "Sign in as the Till 2 cashier and open it."
+      ],
+      "expected": "The Till 1 cashier does not see the Till 2 payment; the Till 2 cashier does.",
+      "covers": [
+        "what 5"
+      ]
+    },
+    {
+      "id": "3",
+      "title": "An unanswered prompt is not called Failed",
+      "who": "Cashier",
+      "where": "POSNext till > M-Pesa > Send prompt",
+      "prepare": "A phone that is switched off.",
+      "steps": [
+        "Send an M-Pesa prompt to the phone.",
+        "Wait 10 minutes, then (after the hourly job) open the request in Mpesa STK Request."
+      ],
+      "expected": "The till says there is no reply yet and that a payment would show in the list. The request shows No Callback, not Failed.",
+      "covers": [
+        "what 3"
+      ]
+    },
+    {
+      "id": "4",
+      "title": "Prompts cannot be spammed",
+      "who": "Cashier",
+      "where": "POSNext till > M-Pesa > Send prompt",
+      "prepare": "A test phone.",
+      "steps": [
+        "Send a prompt to the same phone 4 times within 2 minutes."
+      ],
+      "expected": "The 4th is refused with Too many M-Pesa prompts to this number.",
+      "covers": [
+        "what 6"
+      ]
+    }
+  ]
+}

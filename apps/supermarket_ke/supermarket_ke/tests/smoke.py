@@ -224,6 +224,103 @@ def _security(ctx):
 	check("other IP rejected", not ip_allowed("41.80.1.1", allowed))
 
 
+def _callbacks(ctx):
+	"""No M-Pesa callback is lost: stored first, processed after, retried when processing fails."""
+	from unittest.mock import patch
+
+	from supermarket_ke.till import callbacks
+
+	till = frappe.get_doc("Mpesa Till", demo.TILL)
+	c2b = {"TransID": "SMKCB00001", "TransAmount": "150.00", "TransTime": "20261217101500", "MSISDN": "254700000001",
+		   "FirstName": "SMOKE", "BillRefNumber": "x"}
+	log = callbacks.receive(till, "C2B", c2b, c2b["TransID"])
+	check("a C2B callback is processed", callbacks.handle(log, commit=False) == "Processed"
+		  and frappe.db.exists("Mpesa Till Payment", "SMKCB00001"))
+
+	c2b2 = dict(c2b, TransID="SMKCB00002")
+	log2 = callbacks.receive(till, "C2B", c2b2, c2b2["TransID"])
+	with patch.object(callbacks, "record_payment", side_effect=RuntimeError("database hiccup")):
+		status = callbacks.handle(log2, commit=False)
+	kept = frappe.db.get_value("Mpesa Callback Log", log2, ["status", "error", "payload"], as_dict=True)
+	check("a failed callback is kept, marked Failed with the error", status == "Failed" and "database hiccup" in (kept.error or "")
+		  and "SMKCB00002" in kept.payload and not frappe.db.exists("Mpesa Till Payment", "SMKCB00002"), kept)
+	check("the retry records the payment", callbacks.handle(log2, commit=False) == "Processed"
+		  and frappe.db.exists("Mpesa Till Payment", "SMKCB00002")
+		  and frappe.db.get_value("Mpesa Callback Log", log2, "attempts") == 2)
+
+	bad = dict(c2b, TransID="SMKCB00004", TransAmount="abc")
+	check("a callback with an unreadable amount is kept as Failed, never saved as KES 0",
+		  callbacks.handle(callbacks.receive(till, "C2B", bad, bad["TransID"]), commit=False) == "Failed"
+		  and not frappe.db.exists("Mpesa Till Payment", "SMKCB00004"))
+
+	def stk(checkout, code, receipt=None):
+		body = {"stkCallback": {"CheckoutRequestID": checkout, "ResultCode": code, "ResultDesc": "x"}}
+		if receipt:
+			body["stkCallback"]["CallbackMetadata"] = {"Item": [
+				{"Name": "Amount", "Value": 75}, {"Name": "MpesaReceiptNumber", "Value": receipt},
+				{"Name": "TransactionDate", "Value": 20261217101600}, {"Name": "PhoneNumber", "Value": 254700000002}]}
+		return callbacks.handle(callbacks.receive(till, "STK", {"Body": body}, checkout), commit=False)
+
+	check("an STK payment whose request is not saved yet is still recorded",
+		  stk("ws_CO_SMOKE_RACE", 0, "SMKCB00003") == "Processed" and frappe.db.exists("Mpesa Till Payment", "SMKCB00003"))
+	check("an unknown STK callback without payment is kept as Ignored", stk("ws_CO_SMOKE_NONE", 1032) == "Ignored")
+
+	from supermarket_ke.till.pos import expire_stale_stk_requests
+
+	req = frappe.get_doc({"doctype": "Mpesa STK Request", "checkout_request_id": "ws_CO_SMOKE_OLD", "mpesa_till": till.name,
+						  "pos_profile": demo.PROFILE, "phone": "254700000003", "amount": 10, "status": "Pending",
+						  "requested_by": "Administrator"}).insert(ignore_permissions=True)
+	frappe.db.set_value("Mpesa STK Request", req.name, "creation", add_to_date(now_datetime(), minutes=-30), update_modified=False)
+	expire_stale_stk_requests()
+	check("an STK request with no answer becomes No Callback, not Failed",
+		  frappe.db.get_value("Mpesa STK Request", req.name, "status") == "No Callback")
+
+
+def _till_access(ctx):
+	"""A cashier sees and uses only the tills (POS Profiles) assigned to them."""
+	from supermarket_ke.till import pos
+
+	other = frappe.get_doc({"doctype": "User", "email": "smoke-other-cashier@duka.test", "first_name": "Smoke",
+							"send_welcome_email": 0, "roles": [{"role": "POSNext Cashier"}]}).insert(ignore_permissions=True)
+	profile = frappe.get_doc("POS Profile", demo.PROFILE)
+	profile.set("applicable_for_users", [{"user": demo.CASHIER_EMAIL, "default": 1}])
+	profile.flags.ignore_validate = True
+	profile.save(ignore_permissions=True)
+	try:
+		frappe.set_user(other.name)
+		try:
+			pos.get_unclaimed_payments(demo.PROFILE)
+			check("a cashier not on this till cannot read its M-Pesa payments", False, "no error was raised")
+		except frappe.PermissionError:
+			check("a cashier not on this till cannot read its M-Pesa payments", True)
+		try:
+			pos.send_stk_push(demo.PROFILE, "0700000004", 10)
+			check("a cashier not on this till cannot send prompts from it", False, "no error was raised")
+		except frappe.PermissionError:
+			check("a cashier not on this till cannot send prompts from it", True)
+		frappe.set_user(demo.CASHIER_EMAIL)
+		check("the assigned cashier can", isinstance(pos.get_unclaimed_payments(demo.PROFILE), list))
+	finally:
+		frappe.set_user("Administrator")
+		frappe.clear_messages()
+
+	cache, phone = frappe.cache(), "254700000005"
+	keys = [f"{frappe.local.site}:ske_stk:phone:{phone}", f"{frappe.local.site}:ske_stk:user:Administrator"]
+	for k in keys:
+		cache.delete(k)
+	try:
+		for _ in range(3):
+			pos._stk_rate_limit(phone)
+		pos._stk_rate_limit(phone)
+		check("a 4th prompt to one number within 2 minutes is refused", False, "no error was raised")
+	except frappe.ValidationError as e:
+		check("a 4th prompt to one number within 2 minutes is refused", "Too many" in str(e), e)
+	finally:
+		for k in keys:
+			cache.delete(k)
+		frappe.clear_messages()
+
+
 def _stock(ctx):
 	from supermarket_ke.scale import _price_list_rate
 	from supermarket_ke.stock import get_low_stock_levels
@@ -302,6 +399,8 @@ SECTIONS = [
 	("Reconciliation report", _report, ["code1"]),
 	("Receipt print format", _receipt, ["split"]),
 	("Callback security", _security, []),
+	("M-Pesa callbacks are never lost", _callbacks, []),
+	("Till access", _till_access, []),
 	("Stock at the till", _stock, []),
 	("Plan limits (SaaS)", _plan_limits, []),
 ]

@@ -19,12 +19,13 @@ Built before the spec loop, in direct commits; user test scripts for what still 
 | 6 | **Docker, production setup, CI, smoke test with report** | (before the spec loop) | 2b7b7a7, b0f7fae | Production deploy on a real server with HTTPS |
 | 7 | **Working rules**: `AGENTS.md`, specs, skills, system guide, CHANGELOG, user-test workbook | — | PR #1 | — |
 | 8 | **Stock at the till**: remaining stock with units on POSNext's item list, low levels from re-order levels | `specs/features/pos-stock-visibility/` | PR #2 | Live update across two tills; changing low levels (user tests 2 and 3) |
+| 9 | **SaaS Control Center**: onboard shops, a site per shop at `<shop>.<domain>`, plans with till limits, suspend/resume, HTTPS per shop | `specs/features/saas-control-center/` | PR #3 | Platform domain not chosen yet; HTTPS on a real server with the wildcard DNS record (user test 4) |
+| — | **Ready-made image**: CI publishes `ghcr.io/nyarunda/erp-pos` after every check; layers reordered | `specs/features/prebuilt-image/` | PR #4 | Pull on the owner's PC |
+| — | **M-Pesa go-live fixes** (callbacks never lost, STK race, No Callback, till access, prompt limits) from the 17 Dec review | `specs/features/go-live-payments/` | PR #5 | A real KES 1 payment on the client's till (user test 1) |
 
 ## In progress
 
-| # | Feature | Spec | Branch |
-|---|---|---|---|
-| 9 | **SaaS Control Center**: onboard shops, a site per shop at `<shop>.<domain>`, plans with till limits, suspend/resume, HTTPS per shop | `specs/features/saas-control-center/` | `feature/saas-control-center` |
+Nothing.
 
 ## Next (in order): what makes us competitive
 
@@ -34,6 +35,7 @@ close the gaps, most valuable first.
 
 | # | Feature | Why | Done when |
 |---|---|---|---|
+| — | **Review follow-ups** (17 Dec): refund approval (maker-checker), eTIMS Confirmed / Pending / Failed on receipts, realtime instead of polling for the payment list, indexes and a load test, Daraja STK query and reconciliation | Money and compliance controls before more shops | Each item checked by a smoke or load test |
 | 10 | **SaaS billing**: invoices per plan, renewals, M-Pesa paybill for subscriptions, reminders, overdue suspension | Get paid without chasing | A shop pays by M-Pesa and its subscription renews by itself |
 | 11 | **SaaS backups and service**: nightly backups per shop (off-server copy), restore, update all shops, health watch, delete a shop, shop's own domain | Running many shops safely | Every shop backed up nightly; one button updates all |
 | 12 | **Owner dashboard**: today's sales per till and cashier, cash vs M-Pesa, unbacked M-Pesa, top items, low stock, on a phone | Owners buy on "see my shop from anywhere" | A phone-sized page an owner can read in 10 seconds |
