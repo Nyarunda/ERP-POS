@@ -2,9 +2,9 @@
 
 Newest first. One entry per merged pull request: what changed for users, then anything to do after deploying.
 
-## Unreleased
+## 2026-12-17
 
-- **M-Pesa go-live fixes** (`fix/go-live-payments`):
+- **M-Pesa go-live fixes** (PR #5):
   - No callback is lost: every message from Safaricom is saved first (**Mpesa Callback Log**), then processed;
     failures are retried every 5 minutes, with an alert after 10 attempts.
   - A paid STK prompt is recorded even when its callback arrives before the request is saved.
@@ -14,11 +14,11 @@ Newest first. One entry per merged pull request: what changed for users, then an
   - STK prompts are rate-limited.
 
   *After deploy:* migrate runs on start. List each till's cashiers under **POS Profile > Applicable for Users**.
-- **Ready-made image** (`chore/prebuilt-image`): no more hour-long builds. GitHub builds, tests and publishes the
+- **Ready-made image** (PR #4): no more hour-long builds. GitHub builds, tests and publishes the
   image (`ghcr.io/nyarunda/erp-pos`), and Docker downloads it; updates download only what changed. *After deploy:*
   use `pull` instead of `build` (README). On a server, pin a build with `ERP_POS_IMAGE` in `docker/.env`. To build
   locally, add `-f docker/compose.build.yaml`.
-- **SaaS Control Center** (`feature/saas-control-center`): ERP-POS as a service. A Control Center at
+- **SaaS Control Center** (PR #3): ERP-POS as a service. A Control Center at
   `admin.<platform domain>` (`platform/pos_control`) onboards a shop in one form and builds its own site at
   `<shop>.<platform domain>` (own database, ERPNext, POSNext, supermarket_ke). Plans limit the number of tills;
   free trial, paid (Record Payment) or internal; approval; Retry; Suspend / Resume (every page and the till show
