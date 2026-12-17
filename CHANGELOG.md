@@ -2,6 +2,12 @@
 
 Newest first. One entry per merged pull request: what changed for users, then anything to do after deploying.
 
+## Unreleased
+
+- **Installer** (`fix/installer-empty-answer`): an empty answer to a question without a default (the domain, the
+  email) is asked again instead of stopping the install. First real install on the Contabo VPS succeeded
+  (admin.posawesome.com).
+
 ## 2026-12-17 (afternoon)
 
 - **A new server in one command** (PR #6): `docker/server/install.sh` secures a fresh
