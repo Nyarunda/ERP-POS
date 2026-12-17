@@ -26,9 +26,14 @@ warn() { printf '\n\033[1;33m!!  %s\033[0m\n' "$*"; }
 ask() {  # ask VAR "Question" default  (reads the keyboard even when this script itself comes from curl)
 	local var="$1" question="$2" default="${3:-}" answer=""
 	if [ -n "${!var:-}" ]; then return; fi
-	if [ -r /dev/tty ]; then
+	local tries=0
+	while [ -r /dev/tty ] && [ $tries -lt 5 ]; do
 		read -r -p "$question${default:+ [$default]}: " answer < /dev/tty || true
-	fi
+		answer="${answer:-$default}"
+		[ -n "$answer" ] && break
+		echo "  This one is needed. Type an answer, or press Ctrl+C to stop."
+		tries=$((tries + 1))
+	done
 	printf -v "$var" '%s' "${answer:-$default}"
 }
 
