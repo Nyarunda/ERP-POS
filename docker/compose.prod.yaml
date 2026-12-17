@@ -1,8 +1,10 @@
 # Production overrides: HTTPS (Caddy + Let's Encrypt), real passwords, no demo data, daily backups.
 #
 #   cp docker/.env.example docker/.env     # then edit it
-#   docker compose -f docker/compose.yaml -f docker/compose.prod.yaml --env-file docker/.env build
+#   docker compose -f docker/compose.yaml -f docker/compose.prod.yaml --env-file docker/.env pull
 #   docker compose -f docker/compose.yaml -f docker/compose.prod.yaml --env-file docker/.env up -d
+# Pin a tested image in docker/.env (ERP_POS_IMAGE=ghcr.io/nyarunda/erp-pos:sha-<commit>) so an update happens only
+# when you change it.
 #
 # The server needs ports 80 and 443 open and SITE_NAME's DNS pointing at it.
 # On each Mpesa Till set "Proxies in Front of ERPNext" to 2 (Caddy + nginx).
@@ -67,8 +69,8 @@ services:
       - frontend
 
   backup:
-    image: erp-pos:local
-    pull_policy: never
+    image: ${ERP_POS_IMAGE:-ghcr.io/nyarunda/erp-pos:main}
+    pull_policy: missing
     restart: always
     networks:
       - erp_pos

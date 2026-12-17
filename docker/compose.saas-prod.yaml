@@ -2,7 +2,7 @@
 # only for names the Control Center knows (pos_control.domains.tls_allowed).
 #
 #   docker compose -f docker/compose.yaml -f docker/compose.prod.yaml -f docker/compose.saas.yaml \
-#     -f docker/compose.saas-prod.yaml --env-file docker/.env up -d --build
+#     -f docker/compose.saas-prod.yaml --env-file docker/.env up -d
 #
 # docker/.env: SITE_NAME and ADMIN_SITE = admin.<your domain>, PLATFORM_DOMAIN = <your domain>,
 # PROVISION_ENVIRONMENT = production, ACME_EMAIL, strong passwords (docker/.env.example).

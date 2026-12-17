@@ -2,7 +2,7 @@
 # address (the Host header), so no per-shop configuration is needed.
 #
 # Try it on a PC (sites at <name>.localhost, which browsers send to this PC):
-#   docker compose -f docker/compose.yaml -f docker/compose.saas.yaml up -d --build
+#   docker compose -f docker/compose.yaml -f docker/compose.saas.yaml up -d
 #   open http://admin.localhost:8080  (Administrator / admin): Control Center > Onboard a Shop
 #   a shop is then at http://<address>.localhost:8080
 #

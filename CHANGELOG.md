@@ -4,6 +4,10 @@ Newest first. One entry per merged pull request: what changed for users, then an
 
 ## Unreleased
 
+- **Ready-made image** (`chore/prebuilt-image`): no more hour-long builds. GitHub builds, tests and publishes the
+  image (`ghcr.io/nyarunda/erp-pos`), and Docker downloads it; updates download only what changed. *After deploy:*
+  use `pull` instead of `build` (README). On a server, pin a build with `ERP_POS_IMAGE` in `docker/.env`. To build
+  locally, add `-f docker/compose.build.yaml`.
 - **SaaS Control Center** (`feature/saas-control-center`): ERP-POS as a service. A Control Center at
   `admin.<platform domain>` (`platform/pos_control`) onboards a shop in one form and builds its own site at
   `<shop>.<platform domain>` (own database, ERPNext, POSNext, supermarket_ke). Plans limit the number of tills;

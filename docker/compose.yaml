@@ -1,15 +1,19 @@
 # Local test stack: ERPNext v15 + POSNext + Supermarket KE
 # Based on frappe_docker's pwd.yml (MIT, Frappe Technologies).
 #
-#   docker compose -f docker/compose.yaml up -d --build
+#   docker compose -f docker/compose.yaml up -d
 #   open http://localhost:8080  (Administrator / admin); set HTTP_PORT to use another port
+#
+# The ERP-POS image is downloaded ready-made: GitHub builds and publishes it for every change
+# (ghcr.io/nyarunda/erp-pos). Update with `docker compose ... pull`, then `up -d`.
+#   ERP_POS_IMAGE   which image: ghcr.io/nyarunda/erp-pos:main (default), :<branch name>, :sha-<commit>, or your own
+# To build it yourself instead (slow; only when changing the code), add -f docker/compose.build.yaml and --build.
 #
 # For local testing only: passwords are fixed and the site is plain HTTP.
 
 x-erp-image: &erp-image
-  image: erp-pos:local
-  # built locally by the backend service; never try Docker Hub
-  pull_policy: never
+  image: ${ERP_POS_IMAGE:-ghcr.io/nyarunda/erp-pos:main}
+  pull_policy: missing
   networks:
     - erp_pos
   volumes:
@@ -19,10 +23,6 @@ x-erp-image: &erp-image
 services:
   backend:
     <<: *erp-image
-    pull_policy: build
-    build:
-      context: ..
-      dockerfile: docker/Dockerfile
     restart: on-failure
     environment:
       DB_HOST: db

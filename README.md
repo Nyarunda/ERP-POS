@@ -15,14 +15,16 @@ Stack (pinned, tested together): **Frappe v15.130.1**, **ERPNext v15.129.0**, **
 
 You need Docker with Compose v2, about 8 GB of free RAM and about 15 GB of disk.
 
+The ERP-POS image is **downloaded ready-made**. GitHub builds, tests and publishes it for every change as
+`ghcr.io/nyarunda/erp-pos`, so there is nothing to build on your PC. The first download is large (the whole ERPNext stack); after that,
+an update downloads only the parts that changed.
+
 ```bash
 git clone https://github.com/Nyarunda/ERP-POS.git
 cd ERP-POS
 
-# 1. Build the image (first time takes 15–30 minutes)
-docker compose -f docker/compose.yaml build
-
-# 2. Start everything
+# Download the images and start everything
+docker compose -f docker/compose.yaml pull
 docker compose -f docker/compose.yaml up -d
 
 # Watch the site being created; it ends with "Demo ready ..."
@@ -109,14 +111,14 @@ $C ps                                    # status
 $C logs -f backend                       # app logs
 $C exec backend bench --site frontend console        # Python console
 $C exec backend bash -lc "cd apps/supermarket_ke && ../../env/bin/python -m pytest supermarket_ke/tests -q"   # unit tests
-$C build && $C up -d                    # rebuild after code changes (create-site runs migrate)
+git pull && $C pull && $C up -d        # update (create-site runs migrate)
 $C down                                  # stop and keep data
 $C down -v                               # stop and DELETE all data
 ```
 
 ## Adding KRA eTIMS
 
-Add this line to `docker/apps.json`, then rebuild with `--build`:
+Add this line to `docker/apps.json`, then build the image yourself (see *Build the image yourself*):
 
 ```json
 { "url": "https://github.com/navariltd/kenya-compliance", "branch": "main" }
@@ -138,7 +140,7 @@ You need a Linux server with Docker, ports 80 and 443 open, and a domain (e.g. `
 git clone https://github.com/Nyarunda/ERP-POS.git && cd ERP-POS
 cp docker/.env.example docker/.env      # set SITE_NAME and strong passwords
 P="docker compose -f docker/compose.yaml -f docker/compose.prod.yaml --env-file docker/.env"
-$P build && $P up -d
+$P pull && $P up -d
 $P logs -f create-site
 ```
 
@@ -158,7 +160,8 @@ The **Control Center** at `admin.<your domain>` onboards shops. Each shop gets i
 **Try it on your PC:**
 
 ```bash
-docker compose -f docker/compose.yaml -f docker/compose.saas.yaml up -d --build
+docker compose -f docker/compose.yaml -f docker/compose.saas.yaml pull
+docker compose -f docker/compose.yaml -f docker/compose.saas.yaml up -d
 docker compose -f docker/compose.yaml -f docker/compose.saas.yaml logs -f create-site   # ends "Control Center ready"
 ```
 
@@ -175,11 +178,35 @@ not served; run the plain `compose.yaml` again to get it back.
 
 ```bash
 S="docker compose -f docker/compose.yaml -f docker/compose.prod.yaml -f docker/compose.saas.yaml -f docker/compose.saas-prod.yaml --env-file docker/.env"
-$S build && $S up -d
+$S pull && $S up -d
 ```
 
 Each shop's HTTPS certificate is issued on its first visit, only for shops the Control Center knows. The workers hold
 the database root password, because they create shop databases.
+
+## Which image, and building it yourself
+
+`ERP_POS_IMAGE` chooses the image (in `docker/.env` or the shell):
+
+| Value | What it is |
+|---|---|
+| `ghcr.io/nyarunda/erp-pos:main` (default) | The latest tested `main` |
+| `ghcr.io/nyarunda/erp-pos:<branch>`, e.g. `:feature-saas-control-center` | A branch under review, to try it before merging |
+| `ghcr.io/nyarunda/erp-pos:sha-<7 letters>` | One exact tested build: pin this on a server |
+
+```powershell
+$env:ERP_POS_IMAGE = "ghcr.io/nyarunda/erp-pos:feature-saas-control-center"
+docker compose -f docker/compose.yaml pull; docker compose -f docker/compose.yaml up -d
+```
+
+**Build the image yourself** only when changing the code or `docker/apps.json`:
+
+```bash
+docker compose -f docker/compose.yaml -f docker/compose.build.yaml up -d --build
+```
+
+The first build downloads and compiles everything (long on a PC). After that, the Dockerfile's layers mean a change
+to our apps rebuilds in a few minutes, and a change to the POSNext patch rebuilds only POSNext.
 
 ## Going live: checklist
 * On the **Mpesa Till**, set the Daraja keys and switch it to Production. Set the *Public Site URL* to your HTTPS domain, then click **Register C2B URLs**.

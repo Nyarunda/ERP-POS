@@ -1,0 +1,25 @@
+# Build the ERP-POS image on this machine instead of downloading it (only when changing the code; slow the first
+# time, then only the changed layers rebuild):
+#
+#   docker compose -f docker/compose.yaml -f docker/compose.build.yaml up -d --build
+#
+# The result is tagged erp-pos:local, so it never overwrites the downloaded image.
+
+x-local-image: &local-image
+  image: erp-pos:local
+  pull_policy: never
+
+services:
+  backend:
+    <<: *local-image
+    pull_policy: build
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+  configurator: *local-image
+  create-site: *local-image
+  frontend: *local-image
+  websocket: *local-image
+  queue-short: *local-image
+  queue-long: *local-image
+  scheduler: *local-image
