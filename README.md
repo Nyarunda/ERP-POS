@@ -152,6 +152,18 @@ This setup differs from the local one:
 
 On each **Mpesa Till**, set *Public Site URL* to `https://<SITE_NAME>` and *Proxies in Front of ERPNext* to **2**.
 
+## A new server in one command
+
+On a fresh Ubuntu or Debian server (for example Contabo), as root:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/Nyarunda/ERP-POS/main/docker/server/install.sh)
+```
+
+It secures the server, installs Docker, writes `docker/.env` with random passwords, starts ERP-POS (as a service or
+for one shop) and installs the `erp-pos` command (`status`, `logs`, `update`, `backup`). Steps for SSH keys, DNS and
+Cloudflare: `docs/SystemGuide/Deployment.md`.
+
 ## As a service (SaaS): a Control Center and a site per shop
 
 The **Control Center** at `admin.<your domain>` onboards shops. Each shop gets its own site at

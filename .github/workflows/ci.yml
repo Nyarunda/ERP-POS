@@ -24,6 +24,15 @@ jobs:
         run: |
           pip install pytest
           cd apps/supermarket_ke && python -m pytest -q supermarket_ke/tests/test_scale_parser.py
+      - name: Server scripts
+        run: |
+          sudo apt-get install -y -q shellcheck >/dev/null
+          shellcheck -S warning docker/server/install.sh docker/server/secure-server.sh docker/server/erp-pos
+          bash -c 'source docker/server/install.sh
+            MODE=saas DOMAIN=example.co.ke EMAIL=a@b.co IMAGE_TAG=main write_env /tmp/saas.env
+            MODE=single DOMAIN=pos.example.co.ke EMAIL=a@b.co IMAGE_TAG=main write_env /tmp/single.env
+            for m in saas single; do docker compose $(compose_files $m) --env-file /tmp/$m.env config -q; done
+            valid_domain example.co.ke && ! valid_domain "not a domain"'
       - name: Control Center rules tests
         run: cd platform/pos_control && python -m pytest -q pos_control/tests/test_policy.py
       - name: User test workbook is up to date

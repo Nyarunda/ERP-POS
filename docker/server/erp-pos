@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Everyday commands for ERP-POS on a server installed with docker/server/install.sh.
+#   erp-pos status            what is running
+#   erp-pos logs [service]    follow the logs (e.g. erp-pos logs backend)
+#   erp-pos update            the latest code and the image in docker/.env (ERP_POS_IMAGE), then migrate
+#   erp-pos backup            back up every site now (files go to sites/<site>/private/backups)
+#   erp-pos bench <args>      run bench, e.g. erp-pos bench --site all list-apps
+set -euo pipefail
+DIR="${DIR:-/opt/erp-pos}"
+cd "$DIR"
+MODE="$(grep -E '^ERP_POS_MODE=' docker/.env 2>/dev/null | cut -d= -f2 || true)"
+[ -n "$MODE" ] || { grep -q '^PLATFORM_DOMAIN=' docker/.env && MODE=saas || MODE=single; }
+FILES=(-f docker/compose.yaml -f docker/compose.prod.yaml)
+[ "$MODE" = "saas" ] && FILES+=(-f docker/compose.saas.yaml -f docker/compose.saas-prod.yaml)
+dc() { docker compose "${FILES[@]}" --env-file docker/.env "$@"; }
+
+case "${1:-status}" in
+	status) dc ps ;;
+	logs) shift; dc logs -f --tail=100 "$@" ;;
+	update)
+		git pull -q --ff-only
+		dc pull -q
+		dc up -d
+		echo "Updating: the sites are migrated by create-site (erp-pos logs create-site)" ;;
+	backup) dc exec -T backend bench --site all backup --with-files ;;
+	bench) shift; dc exec backend bench "$@" ;;
+	*) sed -n '2,8p' "$0"; exit 1 ;;
+esac

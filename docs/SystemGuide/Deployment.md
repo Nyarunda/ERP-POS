@@ -17,6 +17,59 @@ See the repository `README.md` for the exact commands:
   (`admin.<domain>`) builds a site per shop; see [ControlCenter.md](ControlCenter.md) and the README. On
   `up -d` the Control Center **and every shop** are migrated (`bench --site all migrate`).
 
+## A new server in one command (Contabo or any VPS)
+
+**1. SSH login with a key, from your Windows PC** (PowerShell; once per PC):
+
+```powershell
+ssh-keygen -t ed25519                     # press Enter at each question
+type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh root@<server-ip> "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"
+```
+
+The second line asks for the root password from the provider's email, for the last time.
+
+**2. DNS.** One service, many shops: a record `*.<domain>`. One shop: a record for its address. Both point to the
+server's IP. With Cloudflare, proxied (orange) is fine with SSL/TLS mode *Full*. Switch to *Full (strict)* once the
+sites load over HTTPS. Keep **Bot Fight Mode** off, or Safaricom's callbacks can be blocked.
+
+**3. Install**, on the server as root:
+
+```bash
+ssh root@<server-ip>
+bash <(curl -fsSL https://raw.githubusercontent.com/Nyarunda/ERP-POS/main/docker/server/install.sh)
+```
+
+It asks:
+- **saas** (Control Center at `admin.<domain>`, shops at `<name>.<domain>`) or **single** (one shop);
+- the domain;
+- an email for HTTPS;
+- which image to run (pin a `sha-…` for a client).
+
+Then it does the rest:
+- secures the server (`secure-server.sh`: updates, firewall 22/80/443, fail2ban, admin user `erpadmin`, SSH keys
+  only, Docker, swap);
+- writes `docker/.env` with random passwords;
+- starts ERP-POS and waits for the site.
+
+From then on, sign in as `ssh erpadmin@<server-ip>`. Root and passwords are refused. Keep the first window open
+until that works.
+
+**4. Every day after:**
+
+| Command | Does |
+|---|---|
+| `erp-pos status` | What is running |
+| `erp-pos logs backend` | Follow a service's logs |
+| `erp-pos update` | The newest code, then the image in `docker/.env` (`ERP_POS_IMAGE`); sites migrate |
+| `erp-pos backup` | Back up every site now |
+| `erp-pos bench --site all list-apps` | Any bench command |
+
+The Administrator password is in `/opt/erp-pos/docker/.env` (`sudo grep ADMIN_PASSWORD …`). Keep it in a password
+manager.
+
+**Behind Cloudflare**, on each **Mpesa Till** set **Proxies in Front of ERPNext** to **3** (Cloudflare, Caddy, nginx).
+Copy the backups off the server (or turn on the provider's backup add-on) until per-shop off-site backups exist.
+
 ## Technical
 
 - Versions pinned in `docker/Dockerfile` (`FRAPPE_VERSION`, `POSNEXT_COMMIT`) and `docker/apps.json` (ERPNext).

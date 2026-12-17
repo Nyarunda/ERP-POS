@@ -21,6 +21,10 @@ Image layers (keep them this way): `core` (Frappe, ERPNext, patched POSNext) →
 copying core's big directories as separate layers, then ours; so our code changes produce small layers. Never copy
 our apps before the POSNext build. CI publishes only after every check passes.
 
+Servers: `docker/server/install.sh` (fresh Ubuntu/Debian, as root; secure-server.sh, /opt/erp-pos, docker/.env with
+random secrets, start, `erp-pos` command). Test changes with `shellcheck` and by sourcing it (`write_env`,
+`compose_files`); it runs `main` only when executed.
+
 Production: `docker compose -f docker/compose.yaml -f docker/compose.prod.yaml --env-file docker/.env ...`
 (Caddy HTTPS, secrets from `.env`, backups). On Windows, set `$env:HTTP_PORT` if 8080 is reserved; the repo forces LF
 line endings.
