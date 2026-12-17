@@ -4,6 +4,16 @@ Newest first. One entry per merged pull request: what changed for users, then an
 
 ## Unreleased
 
+- **M-Pesa go-live fixes** (`fix/go-live-payments`):
+  - No callback is lost: every message from Safaricom is saved first (**Mpesa Callback Log**), then processed;
+    failures are retried every 5 minutes, with an alert after 10 attempts.
+  - A paid STK prompt is recorded even when its callback arrives before the request is saved.
+  - An unanswered prompt shows **No Callback** instead of Failed.
+  - Amounts that are not positive numbers are flagged, never saved as KES 0.
+  - Cashiers see payments and send prompts only on their own tills.
+  - STK prompts are rate-limited.
+
+  *After deploy:* migrate runs on start. List each till's cashiers under **POS Profile > Applicable for Users**.
 - **Ready-made image** (`chore/prebuilt-image`): no more hour-long builds. GitHub builds, tests and publishes the
   image (`ghcr.io/nyarunda/erp-pos`), and Docker downloads it; updates download only what changed. *After deploy:*
   use `pull` instead of `build` (README). On a server, pin a build with `ERP_POS_IMAGE` in `docker/.env`. To build
