@@ -16,8 +16,8 @@ Stack (pinned, tested together): **Frappe v15.130.1**, **ERPNext v15.129.0**, **
 You need Docker with Compose v2, about 8 GB of free RAM and about 15 GB of disk.
 
 The ERP-POS image is **downloaded ready-made**. GitHub builds, tests and publishes it for every change as
-`ghcr.io/nyarunda/erp-pos`, so there is nothing to build on your PC. The first download is large (the whole ERPNext stack); after that,
-an update downloads only the parts that changed.
+`ghcr.io/nyarunda/erp-pos`, so there is nothing to build on your PC. The first download is about 1 GB; after that,
+an update downloads only the parts that changed (about 40 MB when only our apps changed).
 
 ```bash
 git clone https://github.com/Nyarunda/ERP-POS.git
