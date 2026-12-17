@@ -266,6 +266,34 @@ def _stock(ctx):
 	check(f"selling 3 bar soap takes stock from {before:g} to {before - 3:g}", abs(after - (before - 3)) < 0.001, after)
 
 
+def _plan_limits(ctx):
+	"""A shop on the ERP-POS SaaS cannot have more tills than its plan (ske_max_tills in site_config)."""
+	from unittest.mock import patch
+
+	enabled = frappe.db.count("POS Profile", {"disabled": 0})
+
+	def extra_till():
+		till = frappe.copy_doc(frappe.get_doc("POS Profile", demo.PROFILE))
+		till.name = till.__newname = f"Smoke Till {frappe.generate_hash(length=5)}"
+		till.disabled = 0
+		till.applicable_for_users = []  # a user can have only one default till
+		till.insert(ignore_permissions=True)
+		return till
+
+	with patch.dict(frappe.local.conf, {"ske_max_tills": enabled, "ske_plan": "Smoke Plan", "ske_brand": "ERP-POS"}):
+		try:
+			extra_till()
+			check(f"a till beyond the plan's {enabled} is refused", False, "it was saved")
+		except frappe.ValidationError as e:
+			check(f"a till beyond the plan's {enabled} is refused", "Smoke Plan" in str(e), str(e))
+		finally:
+			frappe.clear_messages()
+	with patch.dict(frappe.local.conf, {"ske_max_tills": enabled + 1}):
+		check("a bigger plan allows it", bool(extra_till().name))
+	with patch.dict(frappe.local.conf, {"ske_max_tills": 0}):
+		check("no plan limit (own server) allows any number", bool(extra_till().name))
+
+
 SECTIONS = [
 	("Prices on this site", _prices, []),
 	("Scale labels", _scale, ["label_qty"]),
@@ -275,6 +303,7 @@ SECTIONS = [
 	("Receipt print format", _receipt, ["split"]),
 	("Callback security", _security, []),
 	("Stock at the till", _stock, []),
+	("Plan limits (SaaS)", _plan_limits, []),
 ]
 
 

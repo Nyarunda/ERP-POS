@@ -1,0 +1,173 @@
+{
+ "autoname": "SUB-.#####",
+ "creation": "2026-10-25 20:00:00.000000",
+ "custom": 0,
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "summary_html",
+  "details_section",
+  "client",
+  "company_name",
+  "plan",
+  "plan_price",
+  "cb_period",
+  "status",
+  "starts_on",
+  "ends_on",
+  "external_payment_ref",
+  "exception_section",
+  "billing_exception",
+  "exception_approved_by",
+  "exception_approved_on",
+  "exception_column",
+  "exception_note"
+ ],
+ "fields": [
+  {
+   "fieldname": "summary_html",
+   "fieldtype": "HTML"
+  },
+  {
+   "fieldname": "details_section",
+   "fieldtype": "Section Break",
+   "label": "Details"
+  },
+  {
+   "fieldname": "client",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Shop ID",
+   "options": "SaaS Client",
+   "reqd": 1
+  },
+  {
+   "fetch_from": "client.company_name",
+   "fieldname": "company_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Shop",
+   "read_only": 1
+  },
+  {
+   "fieldname": "plan",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Plan",
+   "options": "SaaS Plan",
+   "reqd": 1
+  },
+  {
+   "fetch_from": "plan.monthly_price",
+   "fieldname": "plan_price",
+   "fieldtype": "Currency",
+   "label": "Monthly Price",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_period",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Trial",
+   "description": "Changed with the Actions menu.",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Trial\nActive\nPast Due\nGrace\nSuspended\nCancelled",
+   "read_only": 1
+  },
+  {
+   "fieldname": "starts_on",
+   "fieldtype": "Date",
+   "label": "Starts On",
+   "reqd": 1
+  },
+  {
+   "description": "The end of the paid period or the free trial.",
+   "fieldname": "ends_on",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Ends On"
+  },
+  {
+   "description": "Set by Record Payment until invoices arrive (billing release).",
+   "fieldname": "external_payment_ref",
+   "fieldtype": "Data",
+   "label": "Payment Recorded",
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "description": "An operator-approved free trial or internal / demo shop may be given a site before paying.",
+   "fieldname": "exception_section",
+   "fieldtype": "Section Break",
+   "label": "Site Without Payment"
+  },
+  {
+   "fieldname": "billing_exception",
+   "fieldtype": "Select",
+   "label": "Exception",
+   "options": "\nFree Trial\nInternal / Demo",
+   "read_only": 1
+  },
+  {
+   "fieldname": "exception_approved_by",
+   "fieldtype": "Link",
+   "label": "Approved By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "exception_approved_on",
+   "fieldtype": "Datetime",
+   "label": "Approved On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "exception_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "exception_note",
+   "fieldtype": "Small Text",
+   "label": "Reason",
+   "read_only": 1
+  }
+ ],
+ "is_submittable": 0,
+ "istable": 0,
+ "modified": "2026-12-16 23:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "POS Control",
+ "name": "SaaS Subscription",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 0,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Platform Admin",
+   "write": 1
+  }
+ ],
+ "search_fields": "company_name,plan,status",
+ "sort_field": "modified",
+ "title_field": "company_name",
+ "track_changes": 1
+}

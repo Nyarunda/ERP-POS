@@ -1,0 +1,21 @@
+import frappe
+from frappe import _
+from frappe.model.document import Document
+
+from pos_control.policy import TENANT_TRANSITIONS, can_move
+
+
+class SaaSClient(Document):
+    def validate(self):
+        from pos_control.onboarding import APPROVAL_FIELDS, guard_fields
+
+        guard_fields(self, APPROVAL_FIELDS)
+        before = self.get_doc_before_save()
+        # sites.link_existing_site: an approved shop given a site that already exists goes straight to Active
+        linked = self.flags.link_existing_site and before and before.status in ("Approved", "Failed") and self.status == "Active"
+        if before and not linked and not can_move(TENANT_TRANSITIONS, before.status, self.status):
+            frappe.throw(f"A {before.status} shop cannot become {self.status}", frappe.ValidationError)
+        # suspending or resuming must also switch the shop's site (api.set_client_status): never the status alone
+        if before and "Suspended" in (before.status, self.status) and before.status != self.status \
+                and not self.flags.via_status_switch:
+            frappe.throw(_("Use Suspend or Resume on the shop: they also stop or restart its site"), frappe.ValidationError)

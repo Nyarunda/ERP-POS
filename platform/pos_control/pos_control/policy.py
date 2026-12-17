@@ -1,0 +1,93 @@
+"""Control-plane rules that need no Frappe: identifiers, status transitions, DNS answers."""
+
+import re
+
+SLUG = re.compile(r"^[a-z][a-z0-9-]{2,48}$")
+# One or more DNS labels and a TLD: no scheme, port, path, IP literal or empty label
+HOST = re.compile(r"^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
+RESERVED = {"admin", "www", "api", "mail", "billing", "agents", "support", "status", "app", "portal", "tenant", "owner",
+            "demo", "docs", "help", "blog", "pos", "shop", "shops", "control", "test", "staging", "dev",
+            "localhost"}
+
+DEMO_SLUG = "demo"  # reserved for a future public demo shop
+
+VERIFICATION_PREFIX = "_pos-verification."
+
+# Which status may follow which. Anything not listed is refused.
+# Draft -> Pending Approval -> Approved -> Pending (site job queued) -> Provisioning -> Active; see onboarding.py
+TENANT_TRANSITIONS = {
+    "Draft": {"Pending Approval"},
+    "Pending Approval": {"Approved", "Rejected", "Draft"},
+    "Approved": {"Pending", "Rejected"},
+    "Pending": {"Provisioning", "Failed", "Approved", "Draft"},  # a refused job goes back to Approved (or Draft)
+    "Provisioning": {"Active", "Failed"},
+    "Active": {"Suspended"},
+    "Suspended": {"Active"},
+    "Failed": {"Pending", "Pending Approval", "Rejected", "Draft"},
+    "Rejected": {"Draft"},
+}
+JOB_TRANSITIONS = {
+    "Queued": {"Running", "Failed"},
+    "Running": {"Succeeded", "Failed"},
+    "Succeeded": set(),
+    "Failed": set(),  # retry with a new idempotency key
+}
+# Subscription billing states an operator may move between (renewing always ends in Active)
+SUBSCRIPTION_TRANSITIONS = {
+    "Trial": {"Active", "Past Due", "Cancelled"},
+    "Active": {"Past Due", "Cancelled"},
+    "Past Due": {"Active", "Grace", "Suspended", "Cancelled"},
+    "Grace": {"Active", "Suspended", "Cancelled"},
+    "Suspended": {"Active", "Cancelled"},
+    "Cancelled": set(),
+}
+# Client status a job moves its client to: (action, job status) -> client status
+JOB_EFFECT = {
+    ("Create Site", "Running"): "Provisioning",
+    ("Create Site", "Succeeded"): "Active",
+    ("Create Site", "Failed"): "Failed",
+    ("Suspend", "Succeeded"): "Suspended",
+    ("Resume", "Succeeded"): "Active",
+}
+
+
+def can_move(transitions: dict, old: str | None, new: str) -> bool:
+    return old == new or new in transitions.get(old or "", set())
+
+
+def is_hostname(value: str) -> bool:
+    return bool(HOST.fullmatch(value or ""))
+
+
+def subdomain_of(host: str, platform_domain: str) -> bool:
+    return host.endswith("." + platform_domain)
+
+
+def reserved_hosts(*platform_domains: str, allow_demo: bool = False) -> set[str]:
+    out = set()
+    for d in platform_domains:
+        out |= {d} | {f"{name}.{d}" for name in RESERVED if not (allow_demo and name == DEMO_SLUG)}
+    return out
+
+
+def reserved_slug(slug: str, allow_demo: bool = False) -> bool:
+    return slug in RESERVED and not (allow_demo and slug == DEMO_SLUG)
+
+
+def managed_base(host: str, platform_domains) -> str | None:
+    """The platform domain `host` is a subdomain of (the longest match), or None for a shop's own domain."""
+    matches = [d for d in platform_domains if d and subdomain_of(host, d)]
+    return max(matches, key=len) if matches else None
+
+
+def txt_values(doh_answer: dict) -> list[str]:
+    """TXT strings from a DNS-over-HTTPS JSON answer (RFC 8484 JSON format used by Cloudflare/Google).
+
+    A TXT record over 255 bytes arrives as several quoted strings; they are joined back together."""
+    values = []
+    for record in doh_answer.get("Answer") or []:
+        if record.get("type") != 16:  # TXT
+            continue
+        parts = re.findall(r'"((?:[^"\\]|\\.)*)"', record.get("data") or "")
+        values.append("".join(parts) if parts else (record.get("data") or "").strip('"'))
+    return values

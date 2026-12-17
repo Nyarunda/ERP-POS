@@ -12,6 +12,7 @@ Standard ERPNext and POSNext first; custom code only where they fall short.
 | `barcode_resolver` | Answers POSNext's `barcode_resolver` hook using `supermarket_ke`'s label rules | POSNext expects an app with this name |
 | POSNext patch (`posnext_mpesa/`) | M-Pesa dialog, weighed-quantity fix, auto-add on, print format + eTIMS wait, EOD report and import fixes | POSNext has no M-Pesa receipt step and some bugs |
 | Docker (`docker/`) | Image built from Frappe's layered build with pinned versions; local and production Compose files | Reproducible installs |
+| `pos_control` (`platform/pos_control`) | The SaaS Control Center on `admin.<domain>`: onboarding, plans, a site per shop, suspend / resume, HTTPS per shop | Ported from our own Stemic Realty / Stemic Schools control centres; nothing standard builds Frappe sites |
 
 ## Key decisions
 
@@ -25,6 +26,11 @@ Standard ERPNext and POSNext first; custom code only where they fall short.
 | eTIMS through Navari's `kenya_compliance`; we only wait for its signature before printing | KRA certification and device handling are theirs |
 | Smoke test runs in the site, rolls back, ignores the shop's promotions | Same test on demo, CI and a live shop without changing data |
 | `POSNext Cashier` gets *select* (not read) on Account | ERPNext v15.12x checks it when creating a sale for a cashier |
+| SaaS: one bench, one site and database per shop, built by the Control Center's worker with Frappe's own CLI | Shops never share tables; same pattern as Stemic Schools / Realty; no separate provisioning service to run |
+| SaaS: the site folder is named after the shop's address; nginx routes by Host header | No per-shop web server configuration |
+| SaaS: Caddy on-demand TLS, asking the Control Center before each certificate | HTTPS for every shop without DNS-provider API keys; nobody can make the server request certificates for random names |
+| SaaS limits live on the shop's site (`ske_max_tills` in site_config), enforced by `supermarket_ke` | The shop's own site refuses the extra till even if the Control Center is down; a self-hosted shop has no limit |
+| SaaS first release records payments on the subscription (Record Payment); invoices come with billing | Lets us onboard paying shops now without building billing first |
 
 ## Testing approach
 

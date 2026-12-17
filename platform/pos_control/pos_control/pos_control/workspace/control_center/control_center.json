@@ -1,0 +1,140 @@
+{
+ "charts": [],
+ "content": "[{\"id\":\"cc-head\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Control Center</b></span>\",\"col\":12}},{\"id\":\"cc-s1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Overview\",\"col\":3}},{\"id\":\"cc-s2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Shops\",\"col\":3}},{\"id\":\"cc-s3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Subscriptions\",\"col\":3}},{\"id\":\"cc-s4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Plans\",\"col\":3}},{\"id\":\"cc-sp\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"cc-c1\",\"type\":\"card\",\"data\":{\"card_name\":\"Shops\",\"col\":4}},{\"id\":\"cc-c2\",\"type\":\"card\",\"data\":{\"card_name\":\"Setup\",\"col\":4}}]",
+ "creation": "2026-12-16 23:00:00.000000",
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "setting",
+ "idx": 0,
+ "is_hidden": 0,
+ "label": "Control Center",
+ "links": [
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Shops",
+   "link_count": 0,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Shops",
+   "link_count": 0,
+   "link_to": "SaaS Client",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Subscriptions",
+   "link_count": 0,
+   "link_to": "SaaS Subscription",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Addresses",
+   "link_count": 0,
+   "link_to": "SaaS Domain",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Site Builds",
+   "link_count": 0,
+   "link_to": "SaaS Provisioning Job",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Setup",
+   "link_count": 0,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Plans",
+   "link_count": 0,
+   "link_to": "SaaS Plan",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Control Settings",
+   "link_count": 0,
+   "link_to": "Control Settings",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  }
+ ],
+ "modified": "2026-12-17 01:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "POS Control",
+ "name": "Control Center",
+ "number_cards": [],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Platform Admin"
+  }
+ ],
+ "sequence_id": 1.0,
+ "shortcuts": [
+  {
+   "color": "Grey",
+   "doc_view": "",
+   "label": "Overview",
+   "link_to": "shops-overview",
+   "type": "Page"
+  },
+  {
+   "color": "Blue",
+   "doc_view": "List",
+   "label": "Shops",
+   "link_to": "SaaS Client",
+   "type": "DocType"
+  },
+  {
+   "color": "Green",
+   "doc_view": "List",
+   "label": "Subscriptions",
+   "link_to": "SaaS Subscription",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Plans",
+   "link_to": "SaaS Plan",
+   "type": "DocType"
+  }
+ ],
+ "title": "Control Center"
+}

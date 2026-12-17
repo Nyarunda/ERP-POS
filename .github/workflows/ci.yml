@@ -24,6 +24,8 @@ jobs:
         run: |
           pip install pytest
           cd apps/supermarket_ke && python -m pytest -q supermarket_ke/tests/test_scale_parser.py
+      - name: Control Center rules tests
+        run: cd platform/pos_control && python -m pytest -q pos_control/tests/test_policy.py
       - name: User test workbook is up to date
         run: |
           pip install openpyxl
@@ -32,11 +34,13 @@ jobs:
         run: node apps/supermarket_ke/supermarket_ke/tests/js/test_builtin_pos.js
       - name: Syntax checks
         run: |
-          python -m compileall -q apps
+          python -m compileall -q apps platform
           for f in $(git ls-files '*.js'); do node --check "$f"; done
           for f in $(git ls-files '*.json'); do python -m json.tool "$f" > /dev/null; done
           docker compose -f docker/compose.yaml config -q
           cp docker/.env.example docker/.env && docker compose -f docker/compose.yaml -f docker/compose.prod.yaml --env-file docker/.env config -q
+          docker compose -f docker/compose.yaml -f docker/compose.saas.yaml config -q
+          docker compose -f docker/compose.yaml -f docker/compose.prod.yaml -f docker/compose.saas.yaml -f docker/compose.saas-prod.yaml --env-file docker/.env config -q
 
   posnext-patch:
     name: POSNext patch applies
@@ -63,7 +67,7 @@ jobs:
     name: Docker build + smoke test
     runs-on: ubuntu-latest
     needs: [unit, posnext-patch]
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - name: Build image
@@ -102,6 +106,45 @@ jobs:
           done
           curl -s -H "Host: frontend" http://localhost:8080/pos | grep -o '/assets/pos_next/pos/assets/index-[^"]*\.js' | head -1 | \
             xargs -I{} curl -sf -o /dev/null -H "Host: frontend" "http://localhost:8080{}" && echo "POSNext bundle served"
+      # ---- SaaS: the Control Center builds a real shop site on this stack
+      - name: Switch to SaaS mode (admin.localhost, sites by address)
+        run: |
+          docker compose -f docker/compose.yaml -f docker/compose.saas.yaml up -d
+          cid=$(docker compose -f docker/compose.yaml -f docker/compose.saas.yaml ps -aq create-site)
+          for i in $(seq 1 200); do
+            [ "$(docker inspect -f '{{.State.Status}}' "$cid")" = "exited" ] && break
+            sleep 5
+          done
+          docker compose -f docker/compose.yaml -f docker/compose.saas.yaml logs create-site | tail -15
+          test "$(docker inspect -f '{{.State.ExitCode}}' "$cid")" = "0"
+      - name: Sites are served by their address
+        run: |
+          for host in admin.localhost frontend; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: $host" "http://localhost:8080/api/method/ping")
+            echo "$host -> $code"; test "$code" = "200"
+          done
+          # signed out, the desk redirects to the login page
+          code=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: admin.localhost" "http://localhost:8080/app/shops-overview")
+          echo "/app/shops-overview -> $code"; test "$code" = "200" -o "$code" = "301" -o "$code" = "302"
+          code=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: admin.localhost" "http://localhost:8080/login")
+          echo "/login -> $code"; test "$code" = "200"
+          # a name that is no site gets no site
+          code=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: nobody.localhost" "http://localhost:8080/api/method/ping")
+          echo "nobody.localhost -> $code"; test "$code" = "404"
+      - name: Caddy's certificate check answers (inside the network, by the admin site's name)
+        run: |
+          docker compose -f docker/compose.yaml -f docker/compose.saas.yaml exec -T backend python3 -c "
+          import urllib.request, urllib.error
+          def code(d):
+              try: return urllib.request.urlopen('http://admin.localhost:8000/api/method/pos_control.domains.tls_allowed?domain=' + d).status
+              except urllib.error.HTTPError as e: return e.code
+          print(code('admin.localhost'), code('unknown.localhost')); assert (code('admin.localhost'), code('unknown.localhost')) == (200, 404)"
+      - name: Control Center tests
+        run: |
+          docker compose -f docker/compose.yaml -f docker/compose.saas.yaml exec -T backend bench --site admin.localhost set-config allow_tests true
+          docker compose -f docker/compose.yaml -f docker/compose.saas.yaml exec -T backend bench --site admin.localhost run-tests --app pos_control
+      - name: Control Center end to end (builds and removes a real shop site)
+        run: docker compose -f docker/compose.yaml -f docker/compose.saas.yaml exec -T queue-long bench --site admin.localhost execute pos_control.tests.e2e.run
       - name: Logs on failure
         if: failure()
-        run: docker compose -f docker/compose.yaml logs --tail=200
+        run: docker compose -f docker/compose.yaml -f docker/compose.saas.yaml logs --tail=200

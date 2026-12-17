@@ -22,7 +22,9 @@ Built before the spec loop, in direct commits; user test scripts for what still 
 
 ## In progress
 
-Nothing.
+| # | Feature | Spec | Branch |
+|---|---|---|---|
+| 9 | **SaaS Control Center**: onboard shops, a site per shop at `<shop>.<domain>`, plans with till limits, suspend/resume, HTTPS per shop | `specs/features/saas-control-center/` | `feature/saas-control-center` |
 
 ## Next (in order): what makes us competitive
 
@@ -32,15 +34,17 @@ close the gaps, most valuable first.
 
 | # | Feature | Why | Done when |
 |---|---|---|---|
-| 9 | **Owner dashboard**: today's sales per till and cashier, cash vs M-Pesa, unbacked M-Pesa, top items, low stock, on a phone | Owners buy on "see my shop from anywhere" | A phone-sized page an owner can read in 10 seconds |
-| 10 | **Supervisor approvals and shrinkage control**: PIN approval for voids, line deletes, discounts over a limit, returns and price overrides; audit log; cash variance per cashier | Theft and mistakes at the till are the biggest hidden cost | Each sensitive action needs a supervisor PIN and is logged |
-| 11 | **Digital receipts**: SMS / WhatsApp receipt with the eTIMS invoice number on request at the till | Customers and KRA verification; saves paper | Cashier enters a phone; receipt arrives with the KRA invoice number |
-| 12 | **eTIMS live**: `kenya_compliance` in the image, set up on a KRA sandbox, every receipt signed, failures alerted | Legal requirement for VAT-registered shops | Sandbox invoices verified; failed submissions shown to the accountant |
-| 13 | **Loyalty by phone number**: earn and redeem points at the till using ERPNext Loyalty Program | The big chains (Naivas, Carrefour, Quickmart) all run loyalty | Points earned and redeemed in POSNext; balance on the receipt |
-| 14 | **Perishables**: batch and expiry at receiving, first-expiry-first-out at the till, near-expiry markdowns, expiry report | Spoilage of dairy, meat and produce eats margin | Near-expiry items show and sell at the markdown price; expiry report |
-| 15 | **Automatic reordering**: reorder levels → Material Requests → Purchase Orders to suppliers; low-stock report | Stockouts lose sales; ERPNext already has the engine | Low items produce draft POs grouped by supplier |
-| 16 | **Card payments** (PDQ: Pesapal, LOOP or bank) recorded on the sale | Some customers pay by card | Card payments reconcile like M-Pesa |
-| 17 | **Linters**: ruff and Frappe Semgrep rules in CI, findings fixed | Code quality and security before more features | CI "Linters" green |
+| 10 | **SaaS billing**: invoices per plan, renewals, M-Pesa paybill for subscriptions, reminders, overdue suspension | Get paid without chasing | A shop pays by M-Pesa and its subscription renews by itself |
+| 11 | **SaaS backups and service**: nightly backups per shop (off-server copy), restore, update all shops, health watch, delete a shop, shop's own domain | Running many shops safely | Every shop backed up nightly; one button updates all |
+| 12 | **Owner dashboard**: today's sales per till and cashier, cash vs M-Pesa, unbacked M-Pesa, top items, low stock, on a phone | Owners buy on "see my shop from anywhere" | A phone-sized page an owner can read in 10 seconds |
+| 13 | **Supervisor approvals and shrinkage control**: PIN approval for voids, line deletes, discounts over a limit, returns and price overrides; audit log; cash variance per cashier | Theft and mistakes at the till are the biggest hidden cost | Each sensitive action needs a supervisor PIN and is logged |
+| 14 | **Digital receipts**: SMS / WhatsApp receipt with the eTIMS invoice number on request at the till | Customers and KRA verification; saves paper | Cashier enters a phone; receipt arrives with the KRA invoice number |
+| 15 | **eTIMS live**: `kenya_compliance` in the image, set up on a KRA sandbox, every receipt signed, failures alerted | Legal requirement for VAT-registered shops | Sandbox invoices verified; failed submissions shown to the accountant |
+| 16 | **Loyalty by phone number**: earn and redeem points at the till using ERPNext Loyalty Program | The big chains (Naivas, Carrefour, Quickmart) all run loyalty | Points earned and redeemed in POSNext; balance on the receipt |
+| 17 | **Perishables**: batch and expiry at receiving, first-expiry-first-out at the till, near-expiry markdowns, expiry report | Spoilage of dairy, meat and produce eats margin | Near-expiry items show and sell at the markdown price; expiry report |
+| 18 | **Automatic reordering**: reorder levels → Material Requests → Purchase Orders to suppliers; low-stock report | Stockouts lose sales; ERPNext already has the engine | Low items produce draft POs grouped by supplier |
+| 19 | **Card payments** (PDQ: Pesapal, LOOP or bank) recorded on the sale | Some customers pay by card | Card payments reconcile like M-Pesa |
+| 20 | **Linters**: ruff and Frappe Semgrep rules in CI, findings fixed | Code quality and security before more features | CI "Linters" green |
 
 ## Later
 

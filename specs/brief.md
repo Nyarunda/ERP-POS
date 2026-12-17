@@ -24,6 +24,7 @@ Typical pain:
 | **Accountant** | M-Pesa reconciliation, refunds, VAT, eTIMS, ledgers in ERPNext |
 | **Owner** | Sales, margins and stock across tills and branches, from anywhere |
 | **Implementer** (us) | Install for a new shop in a day; upgrade safely |
+| **Platform admin** (us, running ERP-POS as a service) | Onboard a shop in one form and have its own site at `<shop>.<our domain>` ready in minutes; plans by number of tills; suspend and resume; later billing, backups and health for every shop from one Control Center |
 
 ## What the product must do
 

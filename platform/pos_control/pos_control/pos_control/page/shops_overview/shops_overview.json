@@ -1,0 +1,19 @@
+{
+ "doctype": "Page",
+ "name": "shops-overview",
+ "page_name": "shops-overview",
+ "module": "POS Control",
+ "standard": "Yes",
+ "system_page": 0,
+ "title": "Shops Overview",
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Platform Admin"
+  }
+ ],
+ "creation": "2026-12-16 23:00:00.000000",
+ "modified": "2026-12-17 01:00:00.000000"
+}

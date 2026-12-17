@@ -1,0 +1,94 @@
+{
+  "feature": "saas-control-center",
+  "title": "SaaS Control Center",
+  "scripts": [
+    {
+      "id": "1",
+      "title": "Onboard a shop on a free trial and see its site",
+      "who": "Platform admin (System Manager or Platform Admin on the admin site)",
+      "where": "Admin site > Control Center > Onboard a Shop",
+      "prepare": "The SaaS stack running (README: As a service). An outgoing Email Account set up on the admin site. An email address you can read.",
+      "steps": [
+        "Click Onboard a Shop.",
+        "Type the shop name Mama Mboga Supermarket and your email. Check the address suggested is mama-mboga.",
+        "Choose the Starter plan, Free trial, and Approve and build the site now.",
+        "Click Onboard Shop, then Open Shop.",
+        "Wait until the shop shows Active (5 to 15 minutes; the page refreshes by itself).",
+        "Open the welcome email, click Set your password and sign in at the shop's address."
+      ],
+      "expected": "The shop goes Pending, then Provisioning, then Active. The email shows the shop's address, the till's address and the Starter plan with 1 till. You can sign in to the shop's own site and see the ERPNext setup wizard.",
+      "covers": [
+        "acceptance 5",
+        "acceptance 6",
+        "acceptance 11"
+      ]
+    },
+    {
+      "id": "2",
+      "title": "A shop cannot add more tills than its plan",
+      "who": "Shop owner on their own site, then the platform admin",
+      "where": "Shop site > POS Profile; admin site > the shop's Subscription",
+      "prepare": "The shop from script 1 (Starter, 1 till), set up with one till.",
+      "steps": [
+        "On the shop's site, add a second POS Profile (till) and save.",
+        "On the admin site, open the shop's subscription, change Plan to Business and save.",
+        "Wait a minute, then save the second till on the shop's site again."
+      ],
+      "expected": "The first save is refused with a message naming the Starter plan and 1 till. After the change to Business the second till saves.",
+      "covers": [
+        "acceptance 7"
+      ]
+    },
+    {
+      "id": "3",
+      "title": "Suspend and resume a shop",
+      "who": "Platform admin",
+      "where": "Admin site > the shop > Actions",
+      "prepare": "An Active shop with its site open in another browser tab, signed in, and its till (/pos) open.",
+      "steps": [
+        "Click Actions > Suspend, choose Unpaid subscription, add a note and confirm.",
+        "Reload the shop's site and try a sale on the till.",
+        "Click Actions > Resume.",
+        "Reload the shop's site and the till."
+      ],
+      "expected": "While suspended, every page shows This service is suspended with the reason and your contact details, and the till cannot complete a sale. After Resume both work again at once, with all records still there.",
+      "covers": [
+        "acceptance 8",
+        "acceptance 11"
+      ]
+    },
+    {
+      "id": "4",
+      "title": "HTTPS for a new shop on the real server",
+      "who": "Platform admin",
+      "where": "A browser on any network",
+      "prepare": "The production SaaS setup with the wildcard DNS record, and a newly onboarded Active shop.",
+      "steps": [
+        "Open https://<the shop's address> for the first time.",
+        "Open https://<a made-up address on your domain>."
+      ],
+      "expected": "The shop's page loads over HTTPS with a valid certificate after a few seconds. The made-up address gets no certificate (the browser shows a connection error).",
+      "covers": [
+        "acceptance 10",
+        "acceptance 12"
+      ]
+    },
+    {
+      "id": "5",
+      "title": "A failed build can be retried",
+      "who": "Platform admin",
+      "where": "Admin site > the shop",
+      "prepare": "Stop the database for a moment while a shop is building, or onboard a shop while the disk is full (on a test server only).",
+      "steps": [
+        "Watch the shop until it shows Failed.",
+        "Read the reason on the shop's page.",
+        "Fix the cause, then click Actions > Retry Provisioning."
+      ],
+      "expected": "The shop shows Failed with a readable reason and the bell has an alert. Nothing half-made is left. Retry builds the site and the shop becomes Active.",
+      "covers": [
+        "acceptance 9",
+        "acceptance 11"
+      ]
+    }
+  ]
+}
