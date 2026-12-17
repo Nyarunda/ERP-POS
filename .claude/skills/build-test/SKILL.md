@@ -8,12 +8,18 @@ description: Use before building, testing, running CI, setting up a local bench 
 ## Docker (how users and CI run it)
 
 ```bash
-docker compose -f docker/compose.yaml build          # image erp-pos:local (pinned Frappe/ERPNext/POSNext + patch)
+docker compose -f docker/compose.yaml pull           # ghcr.io/nyarunda/erp-pos:main, built and published by CI
 docker compose -f docker/compose.yaml up -d          # site "frontend", demo data; HTTP_PORT to change 8080
+# ERP_POS_IMAGE=ghcr.io/nyarunda/erp-pos:<branch> or :sha-<7> to try a branch / pin a build
+# build locally (code or apps.json changes): -f docker/compose.build.yaml ... up -d --build  (tag erp-pos:local)
 docker compose -f docker/compose.yaml logs -f create-site
 docker compose -f docker/compose.yaml exec backend bench --site frontend execute supermarket_ke.demo.setup
 docker compose -f docker/compose.yaml exec backend bench --site frontend execute supermarket_ke.tests.smoke.run
 ```
+
+Image layers (keep them this way): `core` (Frappe, ERPNext, patched POSNext) → `ours` (our apps) → final stage
+copying core's big directories as separate layers, then ours; so our code changes produce small layers. Never copy
+our apps before the POSNext build. CI publishes only after every check passes.
 
 Production: `docker compose -f docker/compose.yaml -f docker/compose.prod.yaml --env-file docker/.env ...`
 (Caddy HTTPS, secrets from `.env`, backups). On Windows, set `$env:HTTP_PORT` if 8080 is reserved; the repo forces LF
