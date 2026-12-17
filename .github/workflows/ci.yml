@@ -179,3 +179,18 @@ jobs:
             docker push -q "$PUBLISH_AS:$t"
             echo "Published $PUBLISH_AS:$t"
           done
+          # anyone must be able to download it (no sign-in), as the README says
+          docker logout ghcr.io
+          if ! docker manifest inspect -v "$PUBLISH_AS:sha-${sha:0:7}" > manifest.json; then
+            echo "::error::$PUBLISH_AS cannot be downloaded without signing in. On GitHub: Packages > erp-pos > Package settings > Change visibility > Public."
+            exit 1
+          fi
+          python3 - <<'PY'
+          import json
+          m = json.load(open("manifest.json"))
+          m = m[0] if isinstance(m, list) else m
+          layers = (m.get("OCIManifest") or m.get("SchemaV2Manifest"))["layers"]
+          sizes = [l["size"] / 1e6 for l in layers]
+          print(f"Download from scratch: {sum(sizes) / 1000:.2f} GB in {len(layers)} layers")
+          print("Layer sizes (MB), oldest first: " + ", ".join(f"{x:.0f}" for x in sizes))
+          PY
