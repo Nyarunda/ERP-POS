@@ -70,12 +70,13 @@
   },
   {
    "default": "Pending",
+   "description": "No Callback: Safaricom never answered. That does not mean the customer did not pay: check the till's payments and the M-Pesa statement.",
    "fieldname": "status",
    "fieldtype": "Select",
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Status",
-   "options": "Pending\nSuccess\nFailed\nCancelled",
+   "options": "Pending\nSuccess\nFailed\nCancelled\nNo Callback",
    "read_only": 1
   },
   {
@@ -109,7 +110,7 @@
  "issingle": 0,
  "istable": 0,
  "links": [],
- "modified": "2026-12-14 12:00:00.000000",
+ "modified": "2026-12-17 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Supermarket KE",
  "name": "Mpesa STK Request",

@@ -32,4 +32,6 @@ jinja = {"methods": ["supermarket_ke.receipt.vat_summary", "supermarket_ke.recei
 
 scheduler_events = {
 	"hourly": ["supermarket_ke.till.pos.expire_stale_stk_requests"],
+	# callbacks that failed (or were stored but not processed) are tried again: none is lost
+	"cron": {"*/5 * * * *": ["supermarket_ke.till.callbacks.retry_pending"]},
 }

@@ -1,10 +1,9 @@
 """Stock information for the till (POSNext item list)."""
 
 import frappe
-from frappe import _
 from frappe.utils import flt
 
-from supermarket_ke.till.pos import _require_pos_user
+from supermarket_ke.till.pos import require_profile_access
 
 DEFAULT_LOW_STOCK_LEVEL = 10
 
@@ -13,10 +12,7 @@ DEFAULT_LOW_STOCK_LEVEL = 10
 def get_low_stock_levels(pos_profile: str) -> dict:
 	"""Low-stock thresholds for the till: each item's ERPNext reorder level for the profile's
 	warehouse, and a default for items without one (Supermarket POS Settings)."""
-	_require_pos_user()
-	if not pos_profile or not frappe.db.exists("POS Profile", pos_profile):
-		frappe.throw(_("POS Profile {0} not found").format(pos_profile))
-	frappe.has_permission("POS Profile", "read", doc=pos_profile, throw=True)
+	require_profile_access(pos_profile)
 
 	warehouse = frappe.db.get_value("POS Profile", pos_profile, "warehouse")
 	# a Single's unset Float reads as 0, so look for the stored value itself: unset = 10, an explicit 0 stays 0

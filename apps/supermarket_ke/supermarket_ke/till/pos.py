@@ -16,6 +16,46 @@ def _require_pos_user():
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 
 
+def require_profile_access(pos_profile):
+	"""The user may sell and may use this till (POS Profile).
+
+	A profile that lists users (POS Profile > Applicable for Users) is only for them; one that lists nobody is open to
+	every seller, as in ERPNext. System Managers may use any till."""
+	_require_pos_user()
+	if not pos_profile or not frappe.db.exists("POS Profile", pos_profile):
+		frappe.throw(_("POS Profile {0} not found").format(pos_profile or ""), frappe.PermissionError)
+	if frappe.db.get_value("POS Profile", pos_profile, "disabled"):
+		frappe.throw(_("POS Profile {0} is disabled").format(pos_profile), frappe.PermissionError)
+	if "System Manager" in frappe.get_roles():
+		return
+	users = frappe.get_all(
+		"POS Profile User", filters={"parent": pos_profile, "parenttype": "POS Profile"}, pluck="user"
+	)
+	if users and frappe.session.user not in users:
+		frappe.throw(_("You are not assigned to the till {0}").format(pos_profile), frappe.PermissionError)
+
+
+# STK prompts: at most this many per phone number, and per cashier, in the window (seconds)
+STK_LIMITS = (("phone", 3, 120), ("user", 15, 600))
+
+
+def _stk_rate_limit(phone):
+	cache = frappe.cache()
+	for kind, limit, window in STK_LIMITS:
+		who = phone if kind == "phone" else frappe.session.user
+		key = f"{frappe.local.site}:ske_stk:{kind}:{who}"
+		count = cache.incr(key)
+		if count == 1:
+			cache.expire(key, window)
+		if count > limit:
+			frappe.throw(
+				_("Too many M-Pesa prompts to this number. Wait {0} minutes, or let the customer pay to the till.").format(window // 60)
+				if kind == "phone"
+				else _("Too many M-Pesa prompts from this till. Wait {0} minutes.").format(window // 60),
+				title=_("Please wait"),
+			)
+
+
 def _till_for_profile(pos_profile):
 	till_name = frappe.db.get_value("POS Profile", pos_profile, "mpesa_till") if pos_profile else None
 	if not till_name:
@@ -26,7 +66,10 @@ def _till_for_profile(pos_profile):
 
 @frappe.whitelist()
 def get_pos_bootstrap(pos_profile=None):
-	_require_pos_user()
+	if pos_profile:
+		require_profile_access(pos_profile)
+	else:
+		_require_pos_user()
 	from supermarket_ke.scale import get_scale_config
 
 	settings = frappe.get_cached_doc("Supermarket POS Settings")
@@ -57,7 +100,7 @@ def get_pos_bootstrap(pos_profile=None):
 def get_unclaimed_payments(pos_profile, search=None, include=None):
 	"""Recent unclaimed payments on this profile's till, newest first.
 	`include` lists receipts already picked on the current sale so they stay visible."""
-	_require_pos_user()
+	require_profile_access(pos_profile)
 	till = _till_for_profile(pos_profile)
 	if not till:
 		return []
@@ -98,7 +141,7 @@ def get_unclaimed_payments(pos_profile, search=None, include=None):
 
 @frappe.whitelist()
 def send_stk_push(pos_profile, phone, amount, reference=None):
-	_require_pos_user()
+	require_profile_access(pos_profile)
 	till = _till_for_profile(pos_profile)
 	if not till:
 		frappe.throw(_("No M-Pesa till is linked to POS Profile {0}").format(pos_profile))
@@ -106,6 +149,7 @@ def send_stk_push(pos_profile, phone, amount, reference=None):
 	if amount < 1:
 		frappe.throw(_("Amount must be at least KES 1"))
 	phone = daraja.normalize_phone(phone)
+	_stk_rate_limit(phone)
 	resp = daraja.stk_push(till, phone, amount, reference)
 	if str(resp.get("ResponseCode")) != "0":
 		frappe.throw(resp.get("ResponseDescription") or resp.get("errorMessage") or _("STK push was not accepted"))
@@ -129,6 +173,11 @@ def send_stk_push(pos_profile, phone, amount, reference=None):
 @frappe.whitelist()
 def get_stk_status(checkout_request_id):
 	_require_pos_user()
+	req = frappe.db.get_value("Mpesa STK Request", checkout_request_id, ["requested_by", "pos_profile"], as_dict=True)
+	if not req:
+		return None
+	if req.requested_by != frappe.session.user:
+		require_profile_access(req.pos_profile)
 	return frappe.db.get_value(
 		"Mpesa STK Request",
 		checkout_request_id,
@@ -138,10 +187,12 @@ def get_stk_status(checkout_request_id):
 
 
 def expire_stale_stk_requests():
-	"""Hourly: mark STK requests that never got a callback as failed."""
+	"""Hourly: STK requests with no answer after 10 minutes become "No Callback", not Failed: a missing callback does
+	not prove the customer did not pay. If they did, the payment also reaches the till as a C2B confirmation."""
 	cutoff = add_to_date(now_datetime(), minutes=-10)
 	frappe.db.sql(
-		"""update `tabMpesa STK Request` set status='Failed', result_desc='No callback received'
+		"""update `tabMpesa STK Request` set status='No Callback',
+		result_desc='No answer from Safaricom. Check the till payments or the M-Pesa statement before asking the customer to pay again.'
 		where status='Pending' and creation < %s""",
 		cutoff,
 	)

@@ -142,6 +142,174 @@ def c2b_validate(t=None, **kwargs):
 	return _json_response({"ResultCode": "0", "ResultDesc": "Accepted"})
 
 
+# ---------------------------------------------------------------------------------------------- callback inbox
+# Every callback is saved as received (Mpesa Callback Log) and committed BEFORE it is processed. Processing runs in a
+# savepoint: if it fails, the raw callback stays, marked Failed with the error, and retry_pending() tries it again
+# every 5 minutes. Safaricom gets its acknowledgement once the callback is safely stored, so a bug or a database
+# hiccup can delay a payment showing on the till but can never lose it.
+
+MAX_ATTEMPTS = 10
+
+
+def receive(till, callback_type, payload, reference=None):
+	"""Store a callback exactly as received. Returns the log's name (the caller commits)."""
+	return frappe.get_doc(
+		{
+			"doctype": "Mpesa Callback Log",
+			"callback_type": callback_type,
+			"mpesa_till": till.name,
+			"reference": (reference or "")[:140] or None,
+			"status": "Received",
+			"payload": json.dumps(payload or {}, indent=1, default=str),
+		}
+	).insert(ignore_permissions=True).name
+
+
+def _amount(value):
+	"""M-Pesa amounts are positive numbers; anything else is kept as Failed for someone to look at, never saved as 0."""
+	try:
+		amount = float(str(value).replace(",", ""))
+	except (TypeError, ValueError):
+		raise ValueError(f"Amount {value!r} is not a number") from None
+	if amount <= 0:
+		raise ValueError(f"Amount {value!r} is not positive")
+	return amount
+
+
+def _process_c2b(till, d):
+	_amount(d.get("TransAmount"))
+	name = " ".join(filter(None, [d.get("FirstName"), d.get("MiddleName"), d.get("LastName")])).strip()
+	trans_id = record_payment(
+		till,
+		trans_id=d.get("TransID"),
+		amount=d.get("TransAmount"),
+		trans_time=_parse_time(d.get("TransTime")),
+		source="C2B",
+		msisdn=str(d.get("MSISDN") or ""),
+		customer_name=name or None,
+		bill_ref=d.get("BillRefNumber"),
+		raw=d,
+	)
+	if not trans_id:
+		return "Ignored", "No TransID in the callback"
+	return "Processed", None
+
+
+def _process_stk(till, d):
+	cb = (d.get("Body") or {}).get("stkCallback") or {}
+	checkout_id = cb.get("CheckoutRequestID")
+	code = cint(cb.get("ResultCode"))
+	items = {i.get("Name"): i.get("Value") for i in (cb.get("CallbackMetadata") or {}).get("Item", [])}
+	req = frappe.get_doc("Mpesa STK Request", checkout_id) if checkout_id and frappe.db.exists("Mpesa STK Request", checkout_id) else None
+	if req and req.mpesa_till != till.name:
+		return "Ignored", f"STK request {checkout_id} belongs to till {req.mpesa_till}, not {till.name}"
+
+	trans_id = None
+	if code == 0:
+		_amount(items.get("Amount") or (req.amount if req else None))
+		# a successful payment is recorded even if its STK request is not (yet) saved: the money arrived
+		trans_id = record_payment(
+			till,
+			trans_id=items.get("MpesaReceiptNumber"),
+			amount=items.get("Amount") or (req.amount if req else 0),
+			trans_time=_parse_time(items.get("TransactionDate")),
+			source="STK",
+			msisdn=str(items.get("PhoneNumber") or (req.phone if req else "") or ""),
+			checkout_request_id=checkout_id,
+			raw=d,
+		)
+		if not trans_id:
+			raise ValueError("Successful STK callback without MpesaReceiptNumber")
+	if not req:
+		return ("Processed", f"No STK request {checkout_id} on this site; payment {trans_id} recorded") if trans_id else (
+			"Ignored", f"No STK request {checkout_id} on this site (result {code})")
+
+	req.result_code = str(cb.get("ResultCode"))
+	req.result_desc = cb.get("ResultDesc")
+	if code == 0:
+		req.status, req.trans_id = "Success", trans_id
+	else:
+		req.status = "Cancelled" if code == 1032 else "Failed"
+	req.save(ignore_permissions=True)
+	frappe.publish_realtime(
+		"ske_stk_update",
+		{"checkout_request_id": checkout_id, "status": req.status, "trans_id": req.trans_id},
+		user=req.requested_by,
+		after_commit=True,
+	)
+	return "Processed", None
+
+
+PROCESSORS = {"C2B": _process_c2b, "STK": _process_stk}
+
+
+def handle(log_name, commit=True):
+	"""Process one stored callback. Never raises: a failure is kept on the log (status Failed) for a retry."""
+	log = frappe.get_doc("Mpesa Callback Log", log_name)
+	if log.status in ("Processed", "Ignored"):
+		return log.status
+	till = frappe.get_doc("Mpesa Till", log.mpesa_till)
+	attempts = cint(log.attempts) + 1
+	frappe.db.savepoint("ske_callback")
+	try:
+		status, note = PROCESSORS[log.callback_type](till, json.loads(log.payload or "{}"))
+		frappe.db.set_value("Mpesa Callback Log", log.name, {
+			"status": status, "attempts": attempts, "error": note, "processed_on": now_datetime()})
+	except Exception:
+		frappe.db.rollback(save_point="ske_callback")
+		frappe.db.set_value("Mpesa Callback Log", log.name, {
+			"status": "Failed", "attempts": attempts, "error": frappe.get_traceback()[-4000:]})
+		status = "Failed"
+		if attempts in (1, MAX_ATTEMPTS):
+			frappe.log_error(title=f"M-Pesa {log.callback_type} callback {log.reference or log.name} failed "
+								   f"(attempt {attempts}); kept in Mpesa Callback Log {log.name}")
+		if attempts == MAX_ATTEMPTS:
+			_alert(log, "stopped retrying")
+	if commit:
+		frappe.db.commit()  # nosemgrep  (guest callback / background job: save the outcome)
+	return status
+
+
+def _alert(log, what):
+	"""Tell the accounts and system managers in the bell (and by email if they have notifications on)."""
+	from frappe.desk.doctype.notification_log.notification_log import enqueue_create_notification
+
+	users = {
+		r.parent
+		for r in frappe.get_all("Has Role", filters={"role": ("in", ["Accounts Manager", "System Manager"]),
+													"parenttype": "User"}, fields=["parent"])
+		if r.parent not in ("Administrator", "Guest")
+	} or {"Administrator"}
+	enqueue_create_notification(list(users), {
+		"type": "Alert",
+		"document_type": "Mpesa Callback Log",
+		"document_name": log.name,
+		"subject": f"M-Pesa callback {log.reference or log.name} could not be processed: {what}. "
+				   "Open it, fix the cause, then use Retry Now.",
+	})
+
+
+def retry_pending():
+	"""Every 5 minutes: process callbacks that failed, or were stored but never processed (e.g. the worker died)."""
+	from frappe.utils import add_to_date
+
+	cutoff = add_to_date(now_datetime(), minutes=-2)
+	for name in frappe.get_all(
+		"Mpesa Callback Log",
+		filters={"status": ("in", ["Received", "Failed"]), "attempts": ("<", MAX_ATTEMPTS), "modified": ("<", cutoff)},
+		pluck="name",
+		order_by="creation asc",
+		limit=200,
+	):
+		handle(name, commit=True)
+
+
+def _receive_and_handle(till, callback_type, payload, reference):
+	log = receive(till, callback_type, payload, reference)
+	frappe.db.commit()  # nosemgrep  (the callback is safe before anything else happens)
+	handle(log, commit=True)
+
+
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 def c2b_confirm(t=None, **kwargs):
 	till = _till_from_token(t)
@@ -152,23 +320,13 @@ def c2b_confirm(t=None, **kwargs):
 		return _json_response({"ResultCode": 1, "ResultDesc": "Forbidden"}, status=403)
 	d = _payload()
 	try:
-		name = " ".join(filter(None, [d.get("FirstName"), d.get("MiddleName"), d.get("LastName")])).strip()
-		record_payment(
-			till,
-			trans_id=d.get("TransID"),
-			amount=d.get("TransAmount"),
-			trans_time=_parse_time(d.get("TransTime")),
-			source="C2B",
-			msisdn=str(d.get("MSISDN") or ""),
-			customer_name=name or None,
-			bill_ref=d.get("BillRefNumber"),
-			raw=d,
-		)
-		frappe.db.commit()
+		_receive_and_handle(till, "C2B", d, d.get("TransID"))
 	except Exception:
+		# could not even store it: do NOT acknowledge, so Safaricom sends it again
 		frappe.db.rollback()
-		frappe.log_error(title="M-Pesa C2B confirmation failed", message=frappe.get_traceback() + "\n" + json.dumps(d, default=str))
-	# Always acknowledge so Safaricom does not keep retrying; failures are in Error Log
+		frappe.log_error(title="M-Pesa C2B confirmation could not be stored",
+						 message=frappe.get_traceback() + "\n" + json.dumps(d, default=str))
+		return _json_response({"ResultCode": 1, "ResultDesc": "Temporary error, please retry"}, status=500)
 	return _json_response({"ResultCode": 0, "ResultDesc": "Success"})
 
 
@@ -181,43 +339,12 @@ def stk_result(t=None, **kwargs):
 		frappe.db.commit()  # keep the Error Log entry
 		return _json_response({"ResultCode": 1, "ResultDesc": "Forbidden"}, status=403)
 	d = _payload()
+	cb = (d.get("Body") or {}).get("stkCallback") or {}
 	try:
-		cb = (d.get("Body") or {}).get("stkCallback") or {}
-		checkout_id = cb.get("CheckoutRequestID")
-		if not checkout_id or not frappe.db.exists("Mpesa STK Request", checkout_id):
-			return _json_response({"ResultCode": 0, "ResultDesc": "Ignored"})
-		req = frappe.get_doc("Mpesa STK Request", checkout_id)
-		if req.mpesa_till != till.name:
-			return _json_response({"ResultCode": 1, "ResultDesc": "Till mismatch"}, status=403)
-
-		code = cint(cb.get("ResultCode"))
-		req.result_code = str(cb.get("ResultCode"))
-		req.result_desc = cb.get("ResultDesc")
-		if code == 0:
-			items = {i.get("Name"): i.get("Value") for i in (cb.get("CallbackMetadata") or {}).get("Item", [])}
-			trans_id = record_payment(
-				till,
-				trans_id=items.get("MpesaReceiptNumber"),
-				amount=items.get("Amount") or req.amount,
-				trans_time=_parse_time(items.get("TransactionDate")),
-				source="STK",
-				msisdn=str(items.get("PhoneNumber") or req.phone or ""),
-				checkout_request_id=checkout_id,
-				raw=d,
-			)
-			req.status = "Success"
-			req.trans_id = trans_id
-		else:
-			req.status = "Cancelled" if code == 1032 else "Failed"
-		req.save(ignore_permissions=True)
-		frappe.publish_realtime(
-			"ske_stk_update",
-			{"checkout_request_id": checkout_id, "status": req.status, "trans_id": req.trans_id},
-			user=req.requested_by,
-			after_commit=True,
-		)
-		frappe.db.commit()
+		_receive_and_handle(till, "STK", d, cb.get("CheckoutRequestID"))
 	except Exception:
 		frappe.db.rollback()
-		frappe.log_error(title="M-Pesa STK callback failed", message=frappe.get_traceback() + "\n" + json.dumps(d, default=str))
+		frappe.log_error(title="M-Pesa STK callback could not be stored",
+						 message=frappe.get_traceback() + "\n" + json.dumps(d, default=str))
+		return _json_response({"ResultCode": 1, "ResultDesc": "Temporary error, please retry"}, status=500)
 	return _json_response({"ResultCode": 0, "ResultDesc": "Success"})

@@ -25,6 +25,7 @@ Built before the spec loop, in direct commits; user test scripts for what still 
 | # | Feature | Spec | Branch |
 |---|---|---|---|
 | 9 | **SaaS Control Center**: onboard shops, a site per shop at `<shop>.<domain>`, plans with till limits, suspend/resume, HTTPS per shop | `specs/features/saas-control-center/` | `feature/saas-control-center` |
+| — | **M-Pesa go-live fixes** (callbacks never lost, STK race, till access, prompt limit) from the 17 Dec review | `specs/features/go-live-payments/` | `fix/go-live-payments` |
 
 ## Next (in order): what makes us competitive
 

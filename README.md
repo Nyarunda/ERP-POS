@@ -214,7 +214,9 @@ to our apps rebuilds in a few minutes, and a change to the POSNext patch rebuild
 * Set **Scale PLU** on weighed items and match the label formats to your scales in **Supermarket POS Settings**.
 * **M-Pesa:** on a Sandbox till, click **Simulate Payment (Sandbox)**. The payment should arrive from Safaricom within seconds. Then switch to Production keys and click **Register C2B URLs**.
 * **Callback security:** set *Check Caller IP* to **Log only** for a week. If the Error Log shows no unexpected IPs, switch to **Block**.
-* **Cashiers:** give each one their own login with only the **POSNext Cashier** role, and add them to the POS Profile's users. The app gives this role "select" access to accounts, which ERPNext needs to complete a sale.
+* **Cashiers:** give each one their own login with only the **POSNext Cashier** role, and add them to the POS Profile's users (**Applicable for Users**): a cashier sees M-Pesa payments and sends prompts only on their own tills, and a till with nobody listed is open to all. The app gives this role "select" access to accounts, which ERPNext needs to complete a sale.
+* **First real payment:** pay KES 1 to the till from a phone, check it appears on the till and in **Mpesa Callback Log** as *Processed*, then sell with it. Check **Mpesa Callback Log** (*Failed*) every day; it should be empty.
+* **Server:** pin the image (`ERP_POS_IMAGE=...:sha-<commit>` in `docker/.env`) and copy the daily backups (`sites/<site>/private/backups`) off the server every day.
 * **Silent printing:** to print to the thermal printer without a dialog, install QZ Tray on the till and run POSNext's *Setup QZ Certificate* once. Until then POSNext logs a harmless "QZ Tray certificate not found" message.
 * **Versions** are pinned in `docker/Dockerfile` and `docker/apps.json`. To upgrade, change them together, make sure CI's "POSNext patch applies" check passes, then rebuild and re-test. CI checks every Monday whether the newest POSNext still accepts the patch.
 

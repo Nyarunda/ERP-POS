@@ -1,0 +1,39 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-17 10:00:00.000000",
+ "description": "Every M-Pesa callback as Safaricom sent it, saved before it is processed. A callback that fails is retried every 5 minutes; none is lost.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["callback_type", "mpesa_till", "reference", "column_break_a", "status", "attempts", "processed_on", "section_error", "error", "section_payload", "payload"],
+ "fields": [
+  {"fieldname": "callback_type", "fieldtype": "Select", "in_list_view": 1, "in_standard_filter": 1, "label": "Callback", "options": "C2B\nSTK", "read_only": 1},
+  {"fieldname": "mpesa_till", "fieldtype": "Link", "in_standard_filter": 1, "label": "M-Pesa Till", "options": "Mpesa Till", "read_only": 1},
+  {"description": "M-Pesa receipt (C2B) or CheckoutRequestID (STK)", "fieldname": "reference", "fieldtype": "Data", "in_list_view": 1, "label": "Reference", "read_only": 1, "search_index": 1},
+  {"fieldname": "column_break_a", "fieldtype": "Column Break"},
+  {"default": "Received", "fieldname": "status", "fieldtype": "Select", "in_list_view": 1, "in_standard_filter": 1, "label": "Status", "options": "Received\nProcessed\nFailed\nIgnored", "read_only": 1, "search_index": 1},
+  {"default": "0", "fieldname": "attempts", "fieldtype": "Int", "label": "Attempts", "read_only": 1},
+  {"fieldname": "processed_on", "fieldtype": "Datetime", "label": "Processed On", "read_only": 1},
+  {"collapsible": 1, "fieldname": "section_error", "fieldtype": "Section Break", "label": "Result"},
+  {"fieldname": "error", "fieldtype": "Code", "label": "Last Error or Note", "read_only": 1},
+  {"collapsible": 1, "fieldname": "section_payload", "fieldtype": "Section Break", "label": "As Received"},
+  {"fieldname": "payload", "fieldtype": "Code", "label": "Payload", "options": "JSON", "read_only": 1}
+ ],
+ "in_create": 1,
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-17 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Supermarket KE",
+ "name": "Mpesa Callback Log",
+ "owner": "Administrator",
+ "permissions": [
+  {"email": 1, "export": 1, "print": 1, "read": 1, "report": 1, "role": "System Manager", "share": 1},
+  {"email": 1, "export": 1, "print": 1, "read": 1, "report": 1, "role": "Accounts Manager"}
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "reference",
+ "track_changes": 0
+}
