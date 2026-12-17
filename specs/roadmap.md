@@ -22,6 +22,7 @@ Built before the spec loop, in direct commits; user test scripts for what still 
 | 9 | **SaaS Control Center**: onboard shops, a site per shop at `<shop>.<domain>`, plans with till limits, suspend/resume, HTTPS per shop | `specs/features/saas-control-center/` | PR #3 | Platform domain not chosen yet; HTTPS on a real server with the wildcard DNS record (user test 4) |
 | — | **Ready-made image**: CI publishes `ghcr.io/nyarunda/erp-pos` after every check; layers reordered | `specs/features/prebuilt-image/` | PR #4 | Pull on the owner's PC |
 | — | **M-Pesa go-live fixes** (callbacks never lost, STK race, No Callback, till access, prompt limits) from the 17 Dec review | `specs/features/go-live-payments/` | PR #5 | A real KES 1 payment on the client's till (user test 1) |
+| — | **A new server in one command**: `docker/server/install.sh`, `secure-server.sh`, `erp-pos` | `specs/features/server-install/` | PR #6 | First run on the Contabo VPS (user test 1) |
 
 ## In progress
 

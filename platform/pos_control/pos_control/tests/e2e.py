@@ -48,10 +48,27 @@ def _http(site, path):
 
 
 def _site_config(site):
+    """The site's config as on disk. Frappe rewrites the file in place, so a reader can catch it half-written while a
+    background job is changing it: read again."""
     from pos_control import sites
 
-    with open(os.path.join(sites.site_dir(site), "site_config.json")) as f:
-        return json.load(f)
+    for _ in range(20):
+        try:
+            with open(os.path.join(sites.site_dir(site), "site_config.json")) as f:
+                return json.load(f)
+        except ValueError:
+            time.sleep(0.5)
+    raise RuntimeError(f"{site}/site_config.json stayed unreadable")
+
+
+def _wait_for(fn, seconds=60):
+    """True as soon as fn() is, within `seconds` (background jobs may still be writing)."""
+    end = time.time() + seconds
+    while time.time() < end:
+        if fn():
+            return True
+        time.sleep(1)
+    return bool(fn())
 
 
 def _onboard(name, slug, email, **kw):
@@ -125,8 +142,9 @@ def run():
             sub.plan = "Business"
             sub.save()
             frappe.db.commit()
-            plans.after_plan_change(slug)  # what the queued job does
-            check("a plan change reaches the site (3 tills)", _site_config(built).get("ske_max_tills") == 3)
+            plans.after_plan_change(slug)  # what the queued job does (the job itself may run at the same time)
+            check("a plan change reaches the site (3 tills)",
+                  _wait_for(lambda: _site_config(built).get("ske_max_tills") == 3))
 
             # acceptance 10: HTTPS certificates only for our names
             check("TLS allowed for the shop", domains.allowed(built))
@@ -137,6 +155,7 @@ def run():
             check("the site answers before suspension", _http(built, "/api/method/ping") == 200)
             api.set_client_status(slug, "Suspended", reason="E2E test")
             frappe.db.commit()
+            _wait_for(lambda: _site_config(built).get("pos_suspended"), 30)
             conf = _site_config(built)
             check("suspending writes the block and pauses the scheduler", conf.get("pos_suspended") and conf.get("pause_scheduler"))
             check("a suspended site answers 503 (API)", _http(built, "/api/method/ping") == 503)

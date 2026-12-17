@@ -2,12 +2,13 @@
 
 Newest first. One entry per merged pull request: what changed for users, then anything to do after deploying.
 
-## Unreleased
+## 2026-12-17 (afternoon)
 
-- **A new server in one command** (`feature/server-install`): `docker/server/install.sh` secures a fresh
+- **A new server in one command** (PR #6): `docker/server/install.sh` secures a fresh
   Ubuntu/Debian server (updates, firewall 22/80/443, fail2ban, admin user, SSH keys only, Docker, swap), writes
   `docker/.env` with random passwords, starts ERP-POS as a service or for one shop, and adds the `erp-pos` command.
-  Guide: Deployment.md, *A new server in one command*. *After deploy:* nothing for existing servers.
+  Guide: Deployment.md, *A new server in one command*. Also: two Control Center tests no longer depend on timing or on
+  the container's environment. *After deploy:* nothing for existing servers.
 
 ## 2026-12-17
 

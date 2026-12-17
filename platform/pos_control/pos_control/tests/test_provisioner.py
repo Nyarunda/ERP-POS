@@ -254,6 +254,9 @@ class TestSecrets(TestCase):
 
         from pos_control import config
 
+        # this test sets the environment itself: a SaaS container already has POS_DB_ROOT_PASSWORD
+        saved = {k: os.environ.pop(k) for k in ("POS_DB_ROOT_PASSWORD", "POS_DB_ROOT_USERNAME") if k in os.environ}
+        self.addCleanup(os.environ.update, saved)
         with patch.dict(frappe.local.conf, {"pos_db_root_password": "from-site-config"}):
             self.assertEqual(config.secret("pos_db_root_password"), ("from-site-config", "site_config"))
             with patch.dict(os.environ, {"POS_DB_ROOT_PASSWORD": "from-env", "POS_DB_ROOT_USERNAME": "pos_provisioner"}):
