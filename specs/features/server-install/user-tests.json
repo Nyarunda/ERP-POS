@@ -1,0 +1,41 @@
+{
+  "feature": "server-install",
+  "title": "A new server in one command",
+  "scripts": [
+    {
+      "id": "1",
+      "title": "Install ERP-POS on a fresh server",
+      "who": "Platform owner",
+      "where": "PowerShell on your PC, then the server",
+      "prepare": "A fresh Ubuntu VPS, its root password, a DNS record for the domain pointing at it.",
+      "steps": [
+        "Add your SSH key to the server (Deployment guide, step 1).",
+        "Sign in as root and run the install command.",
+        "Answer saas, the domain, your email and main.",
+        "When it says ERP-POS is running, open a second window and sign in as erpadmin.",
+        "Open https://admin.<domain> and sign in as Administrator with the password from docker/.env."
+      ],
+      "expected": "The install ends with ERP-POS is running. erpadmin signs in with the key; root and password logins are refused. The Control Center opens over HTTPS.",
+      "covers": [
+        "what 1",
+        "what 2"
+      ]
+    },
+    {
+      "id": "2",
+      "title": "Update a server",
+      "who": "Platform owner",
+      "where": "The server, as erpadmin",
+      "prepare": "A server installed with install.sh.",
+      "steps": [
+        "Change ERP_POS_IMAGE in /opt/erp-pos/docker/.env to a newer sha- tag.",
+        "Run erp-pos update.",
+        "Run erp-pos logs create-site."
+      ],
+      "expected": "The new image is downloaded, the sites are migrated and the shop keeps its data.",
+      "covers": [
+        "what 3"
+      ]
+    }
+  ]
+}
