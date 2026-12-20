@@ -4,6 +4,9 @@ Newest first. One entry per merged pull request: what changed for users, then an
 
 ## 2026-12-20
 
+- **Installer asks again on an empty answer** (PR #7): an empty answer to a question without a default (the domain,
+  the email) is asked again, up to 5 times, instead of stopping the install. *After deploy:* nothing; used on the next
+  install.
 - **End-of-Day report prints without QZ Tray** (PR #9): **Print EOD Report** opens the report in the browser's print
   dialog when QZ Tray is not set up (it always failed with "check QZ Tray" before); times on the report are to the
   minute. *After deploy:* `erp-pos update`; cashiers reload `/pos`. Allow pop-ups for the shop's address in the till's
