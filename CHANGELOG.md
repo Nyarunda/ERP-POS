@@ -2,6 +2,22 @@
 
 Newest first. One entry per merged pull request: what changed for users, then anything to do after deploying.
 
+## 2026-12-20
+
+- **Till fixes from an end-to-end test** (PR #8):
+  - Loose and other non-stock goods scanned by barcode or scale label go in at their weight; they were refused above 1.
+  - Typing a weight such as 0.85 keeps the cart line (it was deleted at the first "0").
+  - The payment window stays open with **Processing...** until the sale is saved, so the old cart and **Checkout** can
+    no longer be used while it saves (a double-charge risk).
+  - Returned goods show on the item list straight away; Close Shift shows each sale's real time.
+  - Cash quick amounts follow Kenyan notes (240 → 240, 300, 500, 1000); a 500 or 1000 note no longer asks
+    "Large Overpayment".
+  - The payment window shows the same Subtotal and VAT as the cart; opening a shift no longer stops with a script error.
+  - No more hourly "BrainWise Branding - Missing Signature" in the Error Log.
+  - Production database cache: 1 GB by default (`DB_BUFFER_POOL_SIZE` in `docker/.env`).
+
+  *After deploy:* `erp-pos update` (pulls the new image; migrate signs the branding settings). Cashiers reload `/pos`.
+
 ## 2026-12-17 (afternoon)
 
 - **A new server in one command** (PR #6): `docker/server/install.sh` secures a fresh

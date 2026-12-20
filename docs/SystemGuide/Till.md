@@ -20,18 +20,28 @@ cash and click **Open Shift**.
 their own level: *Supermarket POS Settings* > **Low Stock Level**. The till picks up changes when it is next opened or
 reloaded.
 
+**Weighed goods without a label.** Tap the item, then type the weight in the cart line (for example 0.85 for 850 g).
+The line stays while you type; it is removed only if you leave the box empty or at 0.
+
 **Take payment.** Click **Checkout**, then:
-- **Cash**: tap **Cash** and enter the amount given; the change shows.
+- **Cash**: tap **Cash** and enter the amount given, or tap a quick amount (the exact amount, then the next 100, 500
+  and 1000 notes); the change shows. The till asks to confirm only when the cash is far above the bill (more than
+  twice the total and the next 1000), which is usually a double tap or an extra zero.
 - **M-Pesa**: tap **M-Pesa**. See [MpesaTill.md](MpesaTill.md).
 - **Split**: pay part by M-Pesa and the rest by cash.
 
-Click **Complete Payment**. The receipt prints when KRA eTIMS has signed the sale (a few seconds).
+Click **Complete Payment**. The button shows **Processing...** while the sale saves; wait for the cart to clear
+before starting the next customer. The receipt prints when KRA eTIMS has signed the sale (a few seconds).
+
+**Returns.** **Return Invoice**, pick the sale, tick the items, give a reason, **Create Return**. The returned stock
+shows on the item list straight away.
 
 **Offline.** If the internet drops, keep selling. Sales are kept on this till and sent when the internet is back.
 If the server refuses one (for example a wrong M-Pesa code), it stays in the offline list (the number on the Wi-Fi
 icon) for a supervisor to fix.
 
-**End of day.** Close the shift, count the cash, and print the **End-of-Day report**.
+**End of day.** Close the shift: the list shows each sale with its time. Count the cash and enter it (enter 0 for a
+method with no sales, then leave the box), click **Close Shift**, and print the **End-of-Day report**.
 
 ## Technical
 
@@ -46,3 +56,10 @@ icon) for a supervisor to fix.
   the stock UOM and colours it by `supermarket_ke.stock.get_low_stock_levels(pos_profile)`: each item's
   `Item Reorder.warehouse_reorder_level` for the warehouse, else *Supermarket POS Settings* `low_stock_level`
   (unset = 10). The levels are cached in the browser per profile (`ske_low_stock_<profile>`) for offline use.
+- Patch fixes from the 20 Dec end-to-end test (`specs/features/till-e2e-fixes/`): `get_item_detail` returns
+  `is_stock_item` and the stock check reads only `actual_qty` (non-stock items by barcode or label were capped at 1);
+  the cart removes a line only on blur; the payment window stays open until the save ends (`completing` guard);
+  `_initializedKey` fix after opening a shift; stock refresh after a return; closing rows carry `posting_time`;
+  cash quick amounts and the overpayment rule in `POS/src/utils/cashTender.js` (node tests in `posnext_mpesa/tests`).
+- After migrate, `supermarket_ke.setup.branding.ensure_branding_signature` signs *BrainWise Branding* once if it has
+  no signature (POSNext otherwise logs "Missing Signature" every hour). It stores the signature from POSNext's `generate_signature()` with the default values, because a plain save is refused on a site where the settings were never stored.

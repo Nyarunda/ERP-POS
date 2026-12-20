@@ -12,6 +12,66 @@ index ff93a7a..2d540d0 100644
  </head>
  
  <body>
+diff --git a/POS/src/components/ShiftClosingDialog.vue b/POS/src/components/ShiftClosingDialog.vue
+index ad02948..4bb1277 100644
+--- a/POS/src/components/ShiftClosingDialog.vue
++++ b/POS/src/components/ShiftClosingDialog.vue
+@@ -264,7 +264,7 @@
+ 									>
+ 										<span>{{ invoice.customer }}</span>
+ 										<span class="text-gray-500">{{
+-											formatTime(invoice.posting_date)
++											formatTime(invoice.posting_time || invoice.posting_date)
+ 										}}</span>
+ 									</div>
+ 								</div>
+@@ -360,7 +360,7 @@
+ 											<td
+ 												class="text-start px-6 py-4 whitespace-nowrap text-sm text-gray-500"
+ 											>
+-												{{ formatTime(invoice.posting_date) }}
++												{{ formatTime(invoice.posting_time || invoice.posting_date) }}
+ 											</td>
+ 											<td class="text-start px-6 py-4 whitespace-nowrap">
+ 												<span
+diff --git a/POS/src/components/sale/InvoiceCart.vue b/POS/src/components/sale/InvoiceCart.vue
+index aeefa00..cc41f36 100644
+--- a/POS/src/components/sale/InvoiceCart.vue
++++ b/POS/src/components/sale/InvoiceCart.vue
+@@ -1129,7 +1129,7 @@
+ 											:value="formatQuantity(item.quantity)"
+ 											@click.stop
+ 											@input="updateQuantity(item, $event.target.value)"
+-											@blur="handleQuantityBlur(item)"
++											@blur="handleQuantityBlur(item, $event.target.value)"
+ 											@keydown.enter="$event.target.blur()"
+ 											type="text"
+ 											inputmode="decimal"
+@@ -2057,8 +2057,8 @@ function updateQuantity(item, value) {
+ 	// If the input isn't a valid number (e.g., user cleared the field), do nothing
+ 	if (isNaN(qty)) return;
+ 
+-	// If quantity is zero or negative, remove the item from the cart
+-	if (qty <= 0) return emit("remove-item", item.item_code, item.uom);
++	// Supermarket KE: a weight like 0.85 starts with "0"; wait for blur before removing a line
++	if (qty <= 0) return;
+ 
+ 	// For positive numbers, update quantity immediately (no rounding here while typing)
+ 	emit("update-quantity", item.item_code, qty, item.uom);
+@@ -2072,9 +2072,10 @@ function updateQuantity(item, value) {
+  *
+  * @param {Object} item - Cart item that lost focus
+  */
+-function handleQuantityBlur(item) {
+-	// When user leaves the input field, round and validate
+-	if (!item.quantity || item.quantity <= 0) {
++function handleQuantityBlur(item, typed) {
++	// Supermarket KE: leaving the box with 0 or nothing in it removes the line
++	const typedQty = typed === undefined ? item.quantity : Number.parseFloat(typed);
++	if (!typedQty || typedQty <= 0 || !item.quantity || item.quantity <= 0) {
+ 		// If quantity is 0 or invalid, remove the item
+ 		emit("remove-item", item.item_code, item.uom);
+ 	} else {
 diff --git a/POS/src/components/sale/ItemSelectionDialog.vue b/POS/src/components/sale/ItemSelectionDialog.vue
 index 68e63ef..1d49d8b 100644
 --- a/POS/src/components/sale/ItemSelectionDialog.vue
@@ -552,9 +612,154 @@ index 0000000..781dffd
 +onBeforeUnmount(stop);
 +</script>
 diff --git a/POS/src/components/sale/PaymentDialog.vue b/POS/src/components/sale/PaymentDialog.vue
-index ee71d01..77127cc 100644
+index ee71d01..d76ce43 100644
 --- a/POS/src/components/sale/PaymentDialog.vue
 +++ b/POS/src/components/sale/PaymentDialog.vue
+@@ -795,7 +795,7 @@
+ 							<div class="flex items-center justify-between text-sm">
+ 								<span class="text-gray-600 text-start">{{ __("Subtotal") }}</span>
+ 								<span class="font-medium text-gray-900 text-end">{{
+-									formatCurrency(subtotal)
++									formatCurrency(displaySubtotal)
+ 								}}</span>
+ 							</div>
+ 							<!-- Tax -->
+@@ -1547,10 +1547,10 @@
+ 								<!-- Pay on Account Button -->
+ 								<button
+ 									@click="addCreditAccountPayment"
+-									:disabled="isSubmitting"
++									:disabled="saving"
+ 									:class="[
+ 										'font-semibold rounded-lg flex items-center justify-center',
+-										isSubmitting
++										saving
+ 											? 'bg-orange-300 text-white cursor-not-allowed'
+ 											: 'bg-orange-500 text-white active:bg-orange-600',
+ 										mobileButtonSize.height,
+@@ -1559,7 +1559,7 @@
+ 									]"
+ 								>
+ 									<svg
+-										v-if="isSubmitting"
++										v-if="saving"
+ 										:class="mobileButtonSize.icon"
+ 										class="animate-spin"
+ 										fill="none"
+@@ -1594,7 +1594,7 @@
+ 										/>
+ 									</svg>
+ 									<span class="truncate">{{
+-										isSubmitting ? __("Processing...") : __("On Account")
++										saving ? __("Processing...") : __("On Account")
+ 									}}</span>
+ 								</button>
+ 							</div>
+@@ -1603,10 +1603,10 @@
+ 							<button
+ 								v-else-if="lastSelectedMethod && remainingAmount > 0"
+ 								@click="addCustomPayment(lastSelectedMethod, remainingAmount)"
+-								:disabled="isSubmitting"
++								:disabled="saving"
+ 								:class="[
+ 									'w-full font-bold rounded-lg flex items-center justify-center',
+-									isSubmitting
++									saving
+ 										? 'bg-green-300 text-white cursor-not-allowed'
+ 										: 'bg-green-500 text-white active:bg-green-600',
+ 									mobileButtonSize.height,
+@@ -1637,10 +1637,10 @@
+ 									totalPaid > 0
+ 								"
+ 								@click="completePayment"
+-								:disabled="isSubmitting || !canComplete"
++								:disabled="saving || !canComplete"
+ 								:class="[
+ 									'w-full font-bold rounded-lg flex items-center justify-center',
+-									isSubmitting
++									saving
+ 										? 'bg-blue-300 text-white cursor-not-allowed'
+ 										: 'bg-blue-500 text-white active:bg-blue-600',
+ 									mobileButtonSize.height,
+@@ -1649,7 +1649,7 @@
+ 								]"
+ 							>
+ 								<svg
+-									v-if="isSubmitting"
++									v-if="saving"
+ 									:class="mobileButtonSize.icon"
+ 									class="animate-spin"
+ 									fill="none"
+@@ -1682,7 +1682,7 @@
+ 									/>
+ 								</svg>
+ 								<span>{{
+-									isSubmitting ? __("Processing...") : __("Complete Payment")
++									saving ? __("Processing...") : __("Complete Payment")
+ 								}}</span>
+ 							</button>
+ 						</div>
+@@ -1847,18 +1847,18 @@
+ 						<button
+ 							v-if="allowCreditSale"
+ 							@click="addCreditAccountPayment"
+-							:disabled="paymentEntries.length > 0 || isSubmitting"
++							:disabled="paymentEntries.length > 0 || saving"
+ 							:class="[
+ 								'flex-1 inline-flex items-center justify-center gap-2 transition-colors focus:outline-none',
+ 								dynamicButtonHeight,
+ 								'text-sm font-semibold px-4 rounded-lg',
+-								paymentEntries.length > 0 || isSubmitting
++								paymentEntries.length > 0 || saving
+ 									? 'bg-orange-300 text-white cursor-not-allowed'
+ 									: 'bg-orange-500 text-white hover:bg-orange-600 active:bg-orange-700 focus-visible:ring-2 focus-visible:ring-orange-400',
+ 							]"
+ 						>
+ 							<svg
+-								v-if="isSubmitting"
++								v-if="saving"
+ 								class="w-4 h-4 animate-spin"
+ 								fill="none"
+ 								viewBox="0 0 24 24"
+@@ -1892,25 +1892,25 @@
+ 								/>
+ 							</svg>
+ 							<span>{{
+-								isSubmitting ? __("Processing...") : __("Pay on Account")
++								saving ? __("Processing...") : __("Pay on Account")
+ 							}}</span>
+ 						</button>
+ 
+ 						<!-- Complete/Partial Payment Button -->
+ 						<button
+ 							@click="completePayment"
+-							:disabled="!canComplete || isSubmitting"
++							:disabled="!canComplete || saving"
+ 							:class="[
+ 								'flex-1 inline-flex items-center justify-center gap-2 transition-colors focus:outline-none',
+ 								dynamicButtonHeight,
+ 								'text-sm font-semibold px-5 rounded-lg',
+-								!canComplete || isSubmitting
++								!canComplete || saving
+ 									? 'bg-blue-300 text-white cursor-not-allowed'
+ 									: 'bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-800 focus-visible:ring-2 focus-visible:ring-blue-400',
+ 							]"
+ 						>
+ 							<svg
+-								v-if="isSubmitting"
++								v-if="saving"
+ 								class="w-4 h-4 animate-spin"
+ 								fill="none"
+ 								viewBox="0 0 24 24"
+@@ -1937,7 +1937,7 @@
+ 								/>
+ 							</svg>
+ 							<span>{{
+-								isSubmitting ? __("Processing...") : paymentButtonText
++								saving ? __("Processing...") : paymentButtonText
+ 							}}</span>
+ 						</button>
+ 					</div>
 @@ -1948,6 +1948,20 @@
  		</template>
  	</Dialog>
@@ -576,15 +781,40 @@ index ee71d01..77127cc 100644
  	<!-- Nested Radix Dialog for overpayment confirmation -->
  	<Dialog v-model="overpayConfirmVisible" :options="{ size: 'xs' }">
  		<template #body>
-@@ -2010,6 +2024,7 @@ import { getPaymentIcon } from "@/utils/payment";
+@@ -2010,6 +2024,9 @@ import { getPaymentIcon } from "@/utils/payment";
  import { offlineWorker } from "@/utils/offline/workerClient";
  import { logger } from "@/utils/logger";
  import { Dialog, createResource, call } from "frappe-ui";
 +import MpesaTillDialog from "./MpesaTillDialog.vue";
++import { isLargeOverpayment } from "@/utils/cashTender";
++import { usePOSCartStore } from "@/stores/posCart";
  import { computed, ref, watch, nextTick } from "vue";
  import { useToast } from "@/composables/useToast";
  import { useLongPress } from "@/composables/useLongPress";
-@@ -3165,14 +3180,94 @@ function quickAddPayment(method) {
+@@ -2112,6 +2129,22 @@ const show = computed({
+ 	set: (val) => emit("update:modelValue", val),
+ });
+ 
++// Supermarket KE: true from Complete Payment until the window closes (blocks a second tap while saving)
++const completing = ref(false);
++const saving = computed(() => props.isSubmitting || completing.value);
++
++// Supermarket KE: with VAT-inclusive prices show the subtotal before VAT, as the cart does (Subtotal + Tax = Total)
++const paymentCartStore = usePOSCartStore();
++const displaySubtotal = computed(() =>
++	paymentCartStore.taxInclusive ? props.subtotal - props.taxAmount : props.subtotal
++);
++watch(
++	() => props.modelValue,
++	() => {
++		completing.value = false;
++	}
++);
++
+ const paymentMethods = ref([]);
+ const loadingPaymentMethods = ref(false);
+ const lastSelectedMethod = ref(null);
+@@ -3165,14 +3198,94 @@ function quickAddPayment(method) {
  }
  
  // Initialize long press composable with callbacks
@@ -681,6 +911,37 @@ index ee71d01..77127cc 100644
  });
  
  // Wrapper handlers to pass method to composable
+@@ -3289,7 +3402,8 @@ async function addCustomPayment(method, amount) {
+ 		const grandTotal = roundCurrency(props.grandTotal);
+ 		const newTotal = roundCurrency(totalPaid.value + amt);
+ 		const overpay = newTotal - grandTotal;
+-		if (grandTotal > 0 && overpay > 0 && overpay > grandTotal) {
++		// Supermarket KE: a 500 or 1000 note on a small bill is normal; ask only for a double tap or an extra zero
++		if (isLargeOverpayment(grandTotal, newTotal)) {
+ 			const confirmed = await showOverpayConfirm({
+ 				title: __("Large Overpayment"),
+ 				message: __("Change due would be {0}. Continue?", [formatCurrency(overpay)]),
+@@ -3387,6 +3501,7 @@ function completePayment() {
+ 		log.warn("[PaymentDialog] Cannot complete - validation failed");
+ 		return;
+ 	}
++	if (completing.value) return; // Supermarket KE: one sale per tap
+ 
+ 	// "Pay on Receivable Account": the chosen account holds the unpaid balance (the invoice's
+ 	// debit_to). Tendered payments are real money; whatever is left (grand_total − tendered)
+@@ -3418,9 +3533,10 @@ function completePayment() {
+ 
+ 	log.debug("[PaymentDialog] Emitting payment-completed:", paymentData);
+ 
++	// Supermarket KE: stay open (button shows "Processing...") until the sale is saved; the till closes this window
++	// on success or error. Closing at once left the old cart and Checkout usable while the sale was still saving.
++	completing.value = true;
+ 	emit("payment-completed", paymentData);
+-
+-	show.value = false;
+ }
+ 
+ function formatCurrency(amount) {
 diff --git a/POS/src/composables/useInvoice.js b/POS/src/composables/useInvoice.js
 index 34b2258..e9d4118 100644
 --- a/POS/src/composables/useInvoice.js
@@ -694,6 +955,27 @@ index 34b2258..e9d4118 100644
  			}));
  	}
  
+diff --git a/POS/src/composables/useQuickAmounts.js b/POS/src/composables/useQuickAmounts.js
+index 59739fa..aa6c0b5 100644
+--- a/POS/src/composables/useQuickAmounts.js
++++ b/POS/src/composables/useQuickAmounts.js
+@@ -5,6 +5,7 @@
+ 
+ import { computed } from "vue";
+ import { roundCurrency } from "@/utils/currency";
++import { quickCashAmounts } from "@/utils/cashTender";
+ 
+ /**
+  * Create quick amounts suggestions based on remaining amount
+@@ -27,6 +28,8 @@ export function useQuickAmounts(remainingAmount, isCash) {
+ 		}
+ 
+ 		const cash = isCash ? isCash.value : true;
++		// Supermarket KE: cash suggestions follow Kenyan notes (exact, next 100, 500, 1000)
++		if (cash) return quickCashAmounts(remaining);
+ 		const amounts = new Set();
+ 		// Cash payments use ceil (physical denominations), non-cash use exact amount
+ 		const exactAmount = cash ? Math.ceil(remaining) : roundCurrency(remaining);
 diff --git a/POS/src/composables/useSearchInput.js b/POS/src/composables/useSearchInput.js
 index 833fdef..48f1a1d 100644
 --- a/POS/src/composables/useSearchInput.js
@@ -801,6 +1083,80 @@ index 4d780d2..6a9b716 100644
 +		stockText,
  	};
  }
+diff --git a/POS/src/pages/POSSale.vue b/POS/src/pages/POSSale.vue
+index 35cd5c8..1fa4c31 100644
+--- a/POS/src/pages/POSSale.vue
++++ b/POS/src/pages/POSSale.vue
+@@ -1814,7 +1814,8 @@ async function handleShiftOpened() {
+ 	// Load tax rules (depends on settings being loaded)
+ 	await cartStore.loadTaxRules(shiftStore.profileName, posSettingsStore.settings);
+ 
+-	_initializedProfile = shiftStore.profileName;
++	// Supermarket KE: upstream assigned an undeclared _initializedProfile here (ReferenceError stopped the rest)
++	_initializedKey = `${shiftStore.profileName}::${shiftStore.currentShift?.name}`;
+ 
+ 	// Start session lock tracking now that a shift is open and POS is ready
+ 	startActivityTracking();
+@@ -2230,6 +2231,9 @@ async function handlePaymentCompleted(paymentData) {
+ 					uiStore.showSuccess(invoiceName, invoiceTotal, paidAmount);
+ 					showSuccess(__("Invoice {0} created successfully", [invoiceName]));
+ 				}
++			} else {
++				// Supermarket KE: the payment window waits for the save; close it when nothing came back
++				uiStore.showPaymentDialog = false;
+ 			}
+ 		}
+ 	} catch (error) {
+@@ -2480,7 +2484,13 @@ async function handleLoadDraft(draft) {
+ 
+ function handleReturnCreated(returnInvoice) {
+ 	// Success message is already shown by ReturnInvoiceDialog
+-	log.debug("Return invoice created:", returnInvoice.name);
++	log.debug("Return invoice created:", returnInvoice?.name);
++	// Supermarket KE: returned goods are back on the shelf; show it on the item list
++	const doc = returnInvoice?.message || returnInvoice || {};
++	const codes = [...new Set((doc.items || []).map((i) => i.item_code).filter(Boolean))];
++	stockStore
++		.refresh(codes.length ? codes : undefined, shiftStore.profileWarehouse)
++		.catch((err) => log.debug("Stock refresh after return failed:", err));
+ }
+ 
+ function handleDiscountApplied(discount) {
+diff --git a/POS/src/utils/cashTender.js b/POS/src/utils/cashTender.js
+new file mode 100644
+index 0000000..271c9bd
+--- /dev/null
++++ b/POS/src/utils/cashTender.js
+@@ -0,0 +1,29 @@
++/**
++ * Supermarket KE: cash tender helpers (pure, no imports, unit-tested in ERP-POS posnext_mpesa/tests).
++ *
++ * Kenyan cash is paid in 50, 100, 200, 500 and 1000 notes, so the useful suggestions are the exact amount and the
++ * next 100, 500 and 1000 above it; paying with the next note up is normal, not an overpayment.
++ */
++
++/** Exact amount (rounded up to a whole shilling), then the next 100, 500, 1000 and 2000 multiples above it. */
++export function quickCashAmounts(remaining, max = 4) {
++	if (!(remaining > 0)) return [50, 100, 500, 1000].slice(0, max);
++	const exact = Math.ceil(Math.round(remaining * 100) / 100);
++	const amounts = [exact];
++	for (const step of [100, 500, 1000, 2000]) {
++		const up = Math.ceil(exact / step) * step;
++		const next = up > exact ? up : up + step;
++		if (!amounts.includes(next)) amounts.push(next);
++	}
++	return amounts.sort((a, b) => a - b).slice(0, max);
++}
++
++/**
++ * True when cash tendered is suspiciously high: above both twice the bill and the next round 1000 (a double tap,
++ * or an extra zero). A 500 or 1000 note on a small bill is not.
++ */
++export function isLargeOverpayment(grandTotal, tendered) {
++	if (!(grandTotal > 0) || !(tendered > grandTotal)) return false;
++	const nextThousand = Math.ceil(grandTotal / 1000) * 1000;
++	return tendered > Math.max(grandTotal * 2, nextThousand);
++}
 diff --git a/POS/src/utils/printInvoice.js b/POS/src/utils/printInvoice.js
 index 2a4898b..3da5e92 100644
 --- a/POS/src/utils/printInvoice.js
@@ -870,6 +1226,54 @@ index 2a4898b..3da5e92 100644
  		await silentPrintInvoice(invoiceName, printFormat);
  		return { method: "silent", success: true };
  	} catch (err) {
+diff --git a/POS/src/utils/stockValidator.js b/POS/src/utils/stockValidator.js
+index 1d6fbe5..2016278 100644
+--- a/POS/src/utils/stockValidator.js
++++ b/POS/src/utils/stockValidator.js
+@@ -25,7 +25,7 @@ export function shouldValidateItemStock(item) {
+ 	if (item.has_serial_no || item.has_batch_no) return false;
+ 
+ 	// Must be a stock item or bundle (or have stock data)
+-	const hasStockData = item.actual_qty !== undefined || item.stock_qty !== undefined;
++	const hasStockData = item.actual_qty !== undefined;
+ 	return !!(item.is_stock_item || item.is_bundle || hasStockData);
+ }
+ 
+@@ -38,7 +38,8 @@ export function shouldValidateItemStock(item) {
+  * @returns {{ available: boolean, actualQty: number, error: string|null }}
+  */
+ export function checkStockAvailability(item, requestedQty, warehouse) {
+-	const actualQty = item.actual_qty ?? item.stock_qty ?? 0;
++	// Supermarket KE: stock_qty is the requested quantity in stock units, not what is on the shelf
++	const actualQty = item.actual_qty ?? 0;
+ 	const wh = warehouse || item.warehouse || "";
+ 
+ 	if (actualQty >= requestedQty) {
+diff --git a/pos_next/api/items.py b/pos_next/api/items.py
+index 2547018..ab02d89 100644
+--- a/pos_next/api/items.py
++++ b/pos_next/api/items.py
+@@ -253,7 +253,7 @@ def get_item_detail(item, doc=None, warehouse=None, price_list=None, company=Non
+ 	# Fetch all needed Item fields in a single query (performance optimization)
+ 	item_data = (
+ 		frappe.db.get_value(
+-			"Item", item_code, ["max_discount", "item_group", "brand", "stock_uom"], as_dict=True
++			"Item", item_code, ["max_discount", "item_group", "brand", "stock_uom", "is_stock_item"], as_dict=True
+ 		)
+ 		or {}
+ 	)
+@@ -275,8 +275,10 @@ def get_item_detail(item, doc=None, warehouse=None, price_list=None, company=Non
+ 
+ 	res = erpnext_get_item_details(args, doc)
+ 
+-	if item.get("is_stock_item") and warehouse:
++	if (item.get("is_stock_item") or item_data.get("is_stock_item")) and warehouse:
+ 		res["actual_qty"] = get_stock_availability(item_code, warehouse)
++	# Supermarket KE: the till needs this to skip stock checks for non-stock items scanned by barcode or scale label
++	res["is_stock_item"] = int(item_data.get("is_stock_item") or 0)
+ 
+ 	res["max_discount"] = item_data.get("max_discount")
+ 	res["batch_no_data"] = batch_no_data
 diff --git a/pos_next/api/pos_profile.py b/pos_next/api/pos_profile.py
 index 3ac2f2c..d5251b7 100644
 --- a/pos_next/api/pos_profile.py
@@ -882,6 +1286,35 @@ index 3ac2f2c..d5251b7 100644
  from frappe import _
  
  from pos_next.api.utilities import _parse_list_parameter, check_user_company
+diff --git a/pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.py b/pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.py
+index 7166d7c..16fc173 100644
+--- a/pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.py
++++ b/pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.py
+@@ -450,6 +450,7 @@ def _process_invoice(invoice, invoice_field, company_currency, cash_mode, paymen
+ 			{
+ 				invoice_field: invoice.name,
+ 				"posting_date": invoice.posting_date,
++				"posting_time": str(invoice.get("posting_time") or ""),  # Supermarket KE: shown in Close Shift
+ 				"grand_total": 0,
+ 				"transaction_currency": invoice.get("currency") or company_currency,
+ 				"transaction_amount": flt(invoice.get("grand_total")),
+@@ -464,6 +465,7 @@ def _process_invoice(invoice, invoice_field, company_currency, cash_mode, paymen
+ 		{
+ 			invoice_field: invoice.name,
+ 			"posting_date": invoice.posting_date,
++			"posting_time": str(invoice.get("posting_time") or ""),  # Supermarket KE: shown in Close Shift
+ 			"grand_total": base_grand_total,
+ 			"transaction_currency": invoice.get("currency") or company_currency,
+ 			"transaction_amount": flt(invoice.get("grand_total")),
+@@ -605,7 +607,7 @@ def make_closing_shift_from_opening(opening_shift):
+ 	closing_shift.set(
+ 		"pos_transactions",
+ 		[
+-			{k: v for k, v in txn.items() if k not in ("is_return", "return_against")}
++			{k: v for k, v in txn.items() if k not in ("is_return", "return_against", "posting_time")}
+ 			for txn in pos_transactions
+ 		],
+ 	)
 diff --git a/pos_next/pos_next/print_format/pos_next_eod_report/pos_next_eod_report.json b/pos_next/pos_next/print_format/pos_next_eod_report/pos_next_eod_report.json
 index adb0d0d..670738e 100644
 --- a/pos_next/pos_next/print_format/pos_next_eod_report/pos_next_eod_report.json

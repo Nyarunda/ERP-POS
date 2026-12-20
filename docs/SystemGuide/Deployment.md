@@ -70,6 +70,12 @@ manager.
 **Behind Cloudflare**, on each **Mpesa Till** set **Proxies in Front of ERPNext** to **3** (Cloudflare, Caddy, nginx).
 Copy the backups off the server (or turn on the provider's backup add-on) until per-shop off-site backups exist.
 
+**If sales feel slow** (more than 2 seconds from **Complete Payment** to an empty cart):
+- `docker stats --no-stream`: a container near 100% CPU, or memory at its limit, is the cause.
+- `cat /proc/loadavg` and `top` (the `st` value): steal above 10% means the VPS host is overloaded; ask the
+  provider to move it or pick a bigger plan.
+- The database cache is `DB_BUFFER_POOL_SIZE` in `docker/.env` (default 1G); after changing it run `erp-pos update`.
+
 ## Technical
 
 - Versions pinned in `docker/Dockerfile` (`FRAPPE_VERSION`, `POSNEXT_COMMIT`) and `docker/apps.json` (ERPNext).
