@@ -29,6 +29,7 @@ by CI ("POSNext patch applies").
 | `POS/src/utils/cashTender.js` (new), `POS/src/composables/useQuickAmounts.js` | Kenyan-note cash quick amounts, overpayment rule (node tests: `posnext_mpesa/tests`) |
 | `POS/src/pages/POSSale.vue` | Shift-open `_initializedKey` fix; stock refresh after a return; close the payment window on an empty result |
 | `pos_closing_shift.py`, `POS/src/components/ShiftClosingDialog.vue` | Closing rows show the sale time |
+| `POS/src/utils/printEod.js`, EOD print format | EOD report: QZ Tray when connected, else the browser print dialog; times to the minute |
 | `pos_next/pos_next/print_format/pos_next_eod_report/...json` | EOD report reads `company_address` |
 
 Keep it small: server logic goes in `supermarket_ke`, called from the patch with `call("supermarket_ke....")`, and

@@ -4,6 +4,10 @@ Newest first. One entry per merged pull request: what changed for users, then an
 
 ## 2026-12-20
 
+- **End-of-Day report prints without QZ Tray** (PR #9): **Print EOD Report** opens the report in the browser's print
+  dialog when QZ Tray is not set up (it always failed with "check QZ Tray" before); times on the report are to the
+  minute. *After deploy:* `erp-pos update`; cashiers reload `/pos`. Allow pop-ups for the shop's address in the till's
+  browser.
 - **Till fixes from an end-to-end test** (PR #8):
   - Loose and other non-stock goods scanned by barcode or scale label go in at their weight; they were refused above 1.
   - Typing a weight such as 0.85 keeps the cart line (it was deleted at the first "0").

@@ -41,7 +41,9 @@ If the server refuses one (for example a wrong M-Pesa code), it stays in the off
 icon) for a supervisor to fix.
 
 **End of day.** Close the shift: the list shows each sale with its time. Count the cash and enter it (enter 0 for a
-method with no sales, then leave the box), click **Close Shift**, and print the **End-of-Day report**.
+method with no sales, then leave the box), click **Close Shift**, and print the **End-of-Day report** (tap **Print EOD Report** if it did not open by itself; it
+opens in the browser's print dialog unless QZ Tray silent printing is set up). To reprint later: desk >
+**POS Closing Shift** > open the shift > **Print**, format *POS Next EOD Report*.
 
 ## Technical
 
@@ -63,3 +65,6 @@ method with no sales, then leave the box), click **Close Shift**, and print the 
   cash quick amounts and the overpayment rule in `POS/src/utils/cashTender.js` (node tests in `posnext_mpesa/tests`).
 - After migrate, `supermarket_ke.setup.branding.ensure_branding_signature` signs *BrainWise Branding* once if it has
   no signature (POSNext otherwise logs "Missing Signature" every hour). It stores the signature from POSNext's `generate_signature()` with the default values, because a plain save is refused on a site where the settings were never stored.
+- EOD report (`POS/src/utils/printEod.js`): QZ Tray when connected, else `/printview?...&trigger_print=1` in a new
+  window, opened before any `await` so the click's user gesture is not lost; times formatted with
+  `frappe.utils.format_datetime(..., "yyyy-MM-dd HH:mm")` in the print format.
