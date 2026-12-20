@@ -17,7 +17,7 @@ amounts, VAT and ledger postings are ERPNext's as before.
 | POSNext patch | `POS/src/composables/useQuickAmounts.js` | Cash suggestions: exact, next 100, 500, 1000 (8) |
 | POSNext patch | `POS/src/pages/POSSale.vue` | `_initializedProfile` → `_initializedKey` (4); stock refresh after a return (5); dialog closed when the save returns nothing (3) |
 | POSNext patch | `pos_closing_shift.py`, `ShiftClosingDialog.vue` | Transactions carry `posting_time`; the dialog shows it (6) |
-| Module | `supermarket_ke/setup/install.py` | After migrate: save *BrainWise Branding* once if it has no signature (7) |
+| Module | `supermarket_ke/setup/branding.py`, `install.py` | After migrate: store *BrainWise Branding*'s signature (POSNext's `generate_signature`) with its defaults when it has none; a plain save is refused on a fresh site (7) |
 | Docker | `docker/compose.prod.yaml` | `--innodb-buffer-pool-size=${DB_BUFFER_POOL_SIZE:-1G}` (10) |
 | Unit tests | `supermarket_ke/tests/test_branding_signature.py` | Missing signature is created; an existing one is left alone |
 | JS tests | `posnext_mpesa/tests/cash_tender.test.mjs` (node) | Quick amounts, overpayment rule |

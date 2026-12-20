@@ -61,5 +61,5 @@ method with no sales, then leave the box), click **Close Shift**, and print the 
   the cart removes a line only on blur; the payment window stays open until the save ends (`completing` guard);
   `_initializedKey` fix after opening a shift; stock refresh after a return; closing rows carry `posting_time`;
   cash quick amounts and the overpayment rule in `POS/src/utils/cashTender.js` (node tests in `posnext_mpesa/tests`).
-- After migrate, `supermarket_ke.setup.branding.ensure_branding_signature` saves *BrainWise Branding* once if it has
-  no signature (POSNext otherwise logs "Missing Signature" every hour).
+- After migrate, `supermarket_ke.setup.branding.ensure_branding_signature` signs *BrainWise Branding* once if it has
+  no signature (POSNext otherwise logs "Missing Signature" every hour). It stores the signature from POSNext's `generate_signature()` with the default values, because a plain save is refused on a site where the settings were never stored.
