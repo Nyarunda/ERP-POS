@@ -1,0 +1,20 @@
+{
+  "feature": "eod-print-without-qz",
+  "title": "End-of-Day report prints without QZ Tray",
+  "scripts": [
+    {
+      "id": "1",
+      "title": "Print the End-of-Day report when closing a shift",
+      "who": "Cashier",
+      "where": "POSNext till > Close Shift",
+      "prepare": "A computer without QZ Tray. An open shift with at least one sale.",
+      "steps": [
+        "Tap Close Shift, enter the counted amounts and tap Close Shift.",
+        "If the report has not opened by itself, tap Print EOD Report.",
+        "In the print dialog choose the receipt printer and print."
+      ],
+      "expected": "A window with the End-of-Day report opens with the print dialog; no \"check QZ Tray\" message. Opened and Closed show date and time to the minute (for example 2026-12-20 21:48) on one line each.",
+      "covers": ["what 1", "what 2", "what 3"]
+    }
+  ]
+}

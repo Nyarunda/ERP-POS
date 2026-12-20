@@ -1,0 +1,63 @@
+{
+  "feature": "till-e2e-fixes",
+  "title": "Till fixes from the end-to-end test",
+  "scripts": [
+    {
+      "id": "1",
+      "title": "Loose and non-stock goods scan in at their weight or count",
+      "who": "Cashier",
+      "where": "POSNext till (/pos)",
+      "prepare": "An open shift. A weight label for a non-stock item sold by the kilo (demo: tomatoes 1.25 kg, 2100123012503) and a barcode for a non-stock item (demo: soda, 6001234500017).",
+      "steps": [
+        "Scan the tomato label.",
+        "Scan the soda barcode, then tap plus on the soda line."
+      ],
+      "expected": "Tomatoes go in at 1.25 Kg with no stock message. Soda goes to 2. No \"out of stock\" or \"Insufficient Stock\" message.",
+      "covers": ["acceptance 1", "acceptance 2"]
+    },
+    {
+      "id": "2",
+      "title": "Typing a weight keeps the cart line",
+      "who": "Cashier",
+      "where": "POSNext till, cart",
+      "prepare": "An open shift. A stock item sold by the kilo with stock (demo: Beef Steak).",
+      "steps": [
+        "Tap Beef Steak. It goes in at 1.",
+        "Click the quantity, select it, type 0.85 and press Enter.",
+        "Add any item, clear its quantity box completely and click elsewhere."
+      ],
+      "expected": "The beef line stays and shows 0.85 Kg with the right amount. The cleared line is removed.",
+      "covers": ["acceptance 3", "acceptance 4"]
+    },
+    {
+      "id": "3",
+      "title": "Open a shift and pay cash without surprises",
+      "who": "Cashier",
+      "where": "POSNext till",
+      "prepare": "No open shift on the till. Prices include VAT.",
+      "steps": [
+        "Open the shift with an opening cash amount.",
+        "Add items worth KES 240 and click Checkout.",
+        "Compare Subtotal, Tax and Grand Total with the cart.",
+        "Look at the quick amounts, tap Cash, type 500 and tap Add.",
+        "Click Complete Payment and watch the window until the cart clears."
+      ],
+      "expected": "After opening: the message \"You can now start making sales\". Totals match the cart (Subtotal + Tax = Grand Total). Quick amounts are 240, 300, 500, 1000. Paying 500 asks nothing and shows change 260. The window stays open with Processing... until the sale is saved, then the cart is empty.",
+      "covers": ["acceptance 5", "acceptance 6", "acceptance 9", "acceptance 11"]
+    },
+    {
+      "id": "4",
+      "title": "A return shows on the item list, and closing shows real times",
+      "who": "Cashier",
+      "where": "POSNext till: Return Invoice, then Close Shift",
+      "prepare": "An open shift with at least one sale of a stock item made today. Note the item's \"left\" figure.",
+      "steps": [
+        "Tap Return Invoice, pick the sale, tick the item, give a reason and click Create Return.",
+        "Look at the item on the item list.",
+        "Tap Close Shift and look at the Time column of the invoice list."
+      ],
+      "expected": "The item's \"left\" figure goes up by the returned quantity without a refresh. Each invoice shows the time it was made, not 3:00 AM.",
+      "covers": ["acceptance 7", "acceptance 8"]
+    }
+  ]
+}

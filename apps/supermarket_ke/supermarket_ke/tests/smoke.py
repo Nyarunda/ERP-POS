@@ -123,6 +123,21 @@ def _scale(ctx):
 		check("POSNext reads the price label",
 			  r.get("item_code") == "MINCE" and abs(flt(r.get("resolved_qty")) - label_qty) < 0.0005,
 			  {k: r.get(k) for k in ("item_code", "resolved_qty", "resolved_barcode_type")})
+		# the till skips stock checks only when it knows the item is not a stock item (20 Dec end-to-end test)
+		r = search_by_barcode(with_check_digit("210012301250"), demo.PROFILE)
+		check("a non-stock weighed item scanned by label says it is not a stock item",
+			  r.get("item_code") == "TOMATO" and r.get("is_stock_item") == 0 and abs(flt(r.get("resolved_qty")) - 1.25) < 0.0005,
+			  {k: r.get(k) for k in ("item_code", "is_stock_item", "resolved_qty")})
+		r = search_by_barcode("6001234500017", demo.PROFILE)
+		check("a non-stock item scanned by barcode says it is not a stock item",
+			  r.get("item_code") == "SODA" and r.get("is_stock_item") == 0, {k: r.get(k) for k in ("item_code", "is_stock_item")})
+	if frappe.db.exists("DocType", "BrainWise Branding"):
+		from supermarket_ke.setup.branding import ensure_branding_signature
+
+		ensure_branding_signature()
+		check("POSNext branding has its signature (no hourly Error Log entry)",
+			  bool(frappe.db.get_single_value("BrainWise Branding", "encrypted_signature"))
+			  or not frappe.db.get_single_value("BrainWise Branding", "enabled"))
 
 
 

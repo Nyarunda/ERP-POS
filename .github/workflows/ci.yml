@@ -20,10 +20,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Barcode parser tests
+      - name: Barcode parser and branding tests
         run: |
           pip install pytest
-          cd apps/supermarket_ke && python -m pytest -q supermarket_ke/tests/test_scale_parser.py
+          cd apps/supermarket_ke && python -m pytest -q supermarket_ke/tests/test_scale_parser.py supermarket_ke/tests/test_branding_signature.py
       - name: Server scripts
         run: |
           sudo apt-get install -y -q shellcheck >/dev/null
@@ -63,6 +63,10 @@ jobs:
           git clone -q --depth 1 --branch version-15 https://github.com/BrainWise-DEV/POSNext pn
           git -C pn fetch -q --depth 1 origin "$COMMIT" && git -C pn checkout -q "$COMMIT"
           git -C pn apply --check "$PWD/posnext_mpesa/supermarket-ke-posnext.patch"
+      - name: Patch unit tests (cash amounts, overpayment)
+        run: |
+          git -C pn apply "$PWD/posnext_mpesa/supermarket-ke-posnext.patch"
+          POSNEXT_DIR="$PWD/pn" node --test posnext_mpesa/tests/cash_tender.test.mjs
       - name: Latest POSNext version-15 (early warning)
         continue-on-error: true
         run: |
