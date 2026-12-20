@@ -71,6 +71,9 @@ def after_migrate():
 	_default_scale_rules()
 	_weighable_kg()
 	_cashier_can_select_accounts()
+	from supermarket_ke.setup.branding import ensure_branding_signature
+
+	ensure_branding_signature()
 
 
 def _cashier_can_select_accounts():

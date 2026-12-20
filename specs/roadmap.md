@@ -26,7 +26,9 @@ Built before the spec loop, in direct commits; user test scripts for what still 
 
 ## In progress
 
-Nothing.
+| Feature | Spec | PR |
+|---|---|---|
+| **Till fixes from the 20 Dec end-to-end test**: non-stock items by barcode, decimal weights, payment window while saving, returns, closing times, Kenyan cash amounts | `specs/features/till-e2e-fixes/` | #8 |
 
 ## Next (in order): what makes us competitive
 
