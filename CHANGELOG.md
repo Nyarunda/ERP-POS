@@ -4,6 +4,10 @@ Newest first. One entry per merged pull request: what changed for users, then an
 
 ## 2026-12-21
 
+- **`erp-pos update` repairs root-owned git files** (PR #12): an update run as root before PR #10 left files in
+  `.git` that `erpadmin` could not write ("insufficient permission for adding an object"); the command now gives them
+  back before pulling. *After deploy:* on the existing VPS run once `chown -R erpadmin:erpadmin /opt/erp-pos`, then
+  `erp-pos update`.
 - **Weighed returns, VAT per line, updates between sales** (PR #11):
   - Weighed goods can be returned in part or whole (0.9 kg, 0.4 kg); the return no longer rounds to 1 kg and
     over-refunds.
