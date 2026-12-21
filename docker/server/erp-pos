@@ -18,6 +18,10 @@ dc() { docker compose "${FILES[@]}" --env-file docker/.env "$@"; }
 OWNER="$(stat -c %U "$DIR")"
 git_pull() {
 	if [ "$(id -u)" = 0 ] && [ "$OWNER" != root ]; then
+		# an older erp-pos (or a manual git command) run as root can leave root-owned files in .git; give them back
+		if [ -n "$(find "$DIR/.git" ! -user "$OWNER" -print -quit 2>/dev/null)" ]; then
+			chown -R "$OWNER:$OWNER" "$DIR/.git"
+		fi
 		runuser -u "$OWNER" -- git -C "$DIR" pull -q --ff-only
 	else
 		git -c safe.directory="$DIR" -C "$DIR" pull -q --ff-only
