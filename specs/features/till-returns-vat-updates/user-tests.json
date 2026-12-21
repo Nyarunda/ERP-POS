@@ -1,0 +1,49 @@
+{
+  "feature": "till-returns-vat-updates",
+  "title": "Weighed returns, VAT per line, updates between sales",
+  "scripts": [
+    {
+      "id": "1",
+      "title": "Return part or all of a weighed item",
+      "who": "Cashier",
+      "where": "POSNext till > Return Invoice",
+      "prepare": "An open shift and a paid sale of a weighed item for less than 1 kg (demo: 0.9 kg Beef Steak, KES 675).",
+      "steps": [
+        "Tap Return Invoice and pick the sale.",
+        "Tick the item and look at the return quantity and refund.",
+        "Type 0.4 and click outside the box; then tap plus.",
+        "Set it back to 0.9, give a reason and tap Create Return."
+      ],
+      "expected": "The quantity starts at 0.9 of 0.9 with a KES 675 refund. 0.4 stays 0.4 (KES 300); plus goes to 0.9, never 1. The return is created for 0.9 kg and KES 675.",
+      "covers": ["acceptance 1", "acceptance 2"]
+    },
+    {
+      "id": "2",
+      "title": "VAT on screen matches the receipt for exempt goods",
+      "who": "Cashier",
+      "where": "POSNext till",
+      "prepare": "An open shift. A VAT-exempt item (demo: Beef Steak) and a 16% item (demo: Bar Soap).",
+      "steps": [
+        "Add 1 kg beef: note Subtotal and Tax.",
+        "Add the soap: note Subtotal and Tax again.",
+        "Tap Checkout and compare; complete the sale and compare with the receipt."
+      ],
+      "expected": "Beef alone: Tax 0.00, Subtotal 750.00. With soap: Tax 24.83, Subtotal 905.17, Total 930.00. The payment window and the receipt show the same VAT.",
+      "covers": ["acceptance 3"]
+    },
+    {
+      "id": "3",
+      "title": "A server update does not empty a cart",
+      "who": "Manager with the cashier",
+      "where": "POSNext till during an `erp-pos update`",
+      "prepare": "A till already on this version (the switch to it reloads once). An update to apply on the server.",
+      "steps": [
+        "Put items in the cart and leave them.",
+        "Run the update on the server; wait 2 minutes.",
+        "Complete or clear the sale."
+      ],
+      "expected": "The cart stays while items are in it. Within about 5 seconds of the cart emptying the till reloads by itself on the new version.",
+      "covers": ["acceptance 5"]
+    }
+  ]
+}

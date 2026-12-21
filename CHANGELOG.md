@@ -4,6 +4,14 @@ Newest first. One entry per merged pull request: what changed for users, then an
 
 ## 2026-12-21
 
+- **Weighed returns, VAT per line, updates between sales** (PR #11):
+  - Weighed goods can be returned in part or whole (0.9 kg, 0.4 kg); the return no longer rounds to 1 kg and
+    over-refunds.
+  - The till shows each line's VAT from the item's tax template: exempt meat and vegetables show none, as on the receipt
+    (the screen showed 16% on everything).
+  - A new version of the till waits until the cart is empty before reloading (it reloaded mid-sale after an update).
+  *After deploy:* `erp-pos update` outside trading hours: tills on the old screen reload once more the old way; after
+  that, updates wait for an empty cart. Cashiers reload `/pos`.
 - **`erp-pos update` works as root** (PR #10): it pulled with git as root and stopped with "dubious ownership" on a
   folder the installer gave to `erpadmin`; it now pulls as the folder's owner. A mistyped command says "unknown
   command". *After deploy:* on an existing server run `git -C /opt/erp-pos pull` as `erpadmin` once (or

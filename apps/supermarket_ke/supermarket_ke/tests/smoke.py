@@ -131,6 +131,13 @@ def _scale(ctx):
 		r = search_by_barcode("6001234500017", demo.PROFILE)
 		check("a non-stock item scanned by barcode says it is not a stock item",
 			  r.get("item_code") == "SODA" and r.get("is_stock_item") == 0, {k: r.get(k) for k in ("item_code", "is_stock_item")})
+		# the till shows VAT per line from Item Tax Templates (21 Dec: exempt beef showed 16% on screen)
+		from supermarket_ke.till.pos import item_tax_rates
+
+		rates = item_tax_rates(demo.PROFILE)["items"]
+		beef_vat, soap_vat = list((rates.get("BEEF") or {}).values()), list((rates.get("SOAP") or {}).values())
+		check("the till gets 0% VAT for exempt beef and 16% for soap", beef_vat == [0] and soap_vat == [16],
+			  {"BEEF": rates.get("BEEF"), "SOAP": rates.get("SOAP")})
 	if frappe.db.exists("DocType", "BrainWise Branding"):
 		from supermarket_ke.setup.branding import ensure_branding_signature
 

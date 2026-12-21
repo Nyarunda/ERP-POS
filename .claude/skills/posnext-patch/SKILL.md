@@ -30,6 +30,9 @@ by CI ("POSNext patch applies").
 | `POS/src/pages/POSSale.vue` | Shift-open `_initializedKey` fix; stock refresh after a return; close the payment window on an empty result |
 | `pos_closing_shift.py`, `POS/src/components/ShiftClosingDialog.vue` | Closing rows show the sale time |
 | `POS/src/utils/printEod.js`, EOD print format | EOD report: QZ Tray when connected, else the browser print dialog; times to the minute |
+| `ReturnInvoiceDialog.vue` | Decimal return quantities (weighed items), never rounded up to 1 |
+| `POS/src/utils/itemTax.js` (new), `useInvoice.js` | Per-line VAT from `supermarket_ke.till.pos.item_tax_rates` (Item Tax Templates) |
+| `POS/vite.config.js`, `POS/src/main.js` | Service worker `prompt` mode: a new version applies only with an empty cart |
 | `pos_next/pos_next/print_format/pos_next_eod_report/...json` | EOD report reads `company_address` |
 
 Keep it small: server logic goes in `supermarket_ke`, called from the patch with `call("supermarket_ke....")`, and
@@ -40,7 +43,7 @@ fails safe when `supermarket_ke` is absent.
 1. Get POSNext at the pinned commit with the current patch applied (on the test bench `apps/pos_next`, or
    `git clone` + `git checkout <commit>` + `git apply`).
 2. Edit; for a new file `git add -N <file>` so it shows in the diff.
-3. Regenerate: `git diff -- POS/src POS/index.html pos_next/... > posnext_mpesa/supermarket-ke-posnext.patch`
+3. Regenerate: `git diff -- POS/src POS/index.html POS/vite.config.js pos_next > posnext_mpesa/supermarket-ke-posnext.patch`
    (list every path the patch touches).
 4. Check on a clean checkout of the pinned commit: `git apply --check posnext_mpesa/supermarket-ke-posnext.patch`.
 5. Rebuild the screen: `cd apps/pos_next/POS && yarn build` (or `npm run build`), then
@@ -63,5 +66,7 @@ longer accepts the patch.
 - Scale labels: POSNext calls an app named `barcode_resolver`
   (`barcode_resolver.barcode_resolver.doctype.barcode_rule.utils.resolve_barcode`).
 - Offline sales queue lives in the browser (IndexedDB) of the till that made them.
+- A new screen version is applied by `main.js` when the cart is empty (`registerType: "prompt"`); the patch
+  includes `POS/vite.config.js`, so list it when regenerating.
 - Silent printing needs QZ Tray and POSNext's *Setup QZ Certificate*; until then it logs a 417.
 - `POS/` has no lockfile; install with `yarn install` like bench does.

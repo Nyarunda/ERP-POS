@@ -34,7 +34,13 @@ Click **Complete Payment**. The button shows **Processing...** while the sale sa
 before starting the next customer. The receipt prints when KRA eTIMS has signed the sale (a few seconds).
 
 **Returns.** **Return Invoice**, pick the sale, tick the items, give a reason, **Create Return**. The returned stock
-shows on the item list straight away.
+shows on the item list straight away. Weighed items can be returned in part: type the kilos (for example 0.4 of 0.9).
+
+**VAT on screen.** Each line shows its own VAT: exempt goods (meat, vegetables) none, standard goods 16%, from the
+item's tax template, the same as the receipt.
+
+**Updates.** After the manager updates the system, each till switches to the new version by itself the next time its
+cart is empty (the page reloads once, a few seconds after a sale).
 
 **Offline.** If the internet drops, keep selling. Sales are kept on this till and sent when the internet is back.
 If the server refuses one (for example a wrong M-Pesa code), it stays in the offline list (the number on the Wi-Fi
@@ -68,3 +74,7 @@ opens in the browser's print dialog unless QZ Tray silent printing is set up). T
 - EOD report (`POS/src/utils/printEod.js`): QZ Tray when connected, else `/printview?...&trigger_print=1` in a new
   window, opened before any `await` so the click's user gesture is not lost; times formatted with
   `frappe.utils.format_datetime(..., "yyyy-MM-dd HH:mm")` in the print format.
+- 21 Dec (`specs/features/till-returns-vat-updates/`): return quantities take decimals (`ReturnInvoiceDialog.vue`
+  `normalizeItemQuantity`, `minReturnQty`); per-line VAT from `supermarket_ke.till.pos.item_tax_rates` via
+  `POS/src/utils/itemTax.js` in `useInvoice.recalculateItem` (single rate when the method is absent); service worker
+  `registerType: "prompt"`, `skipWaiting: false`, applied from `main.js` when the cart store is empty and not submitting.
