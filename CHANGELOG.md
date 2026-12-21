@@ -2,6 +2,14 @@
 
 Newest first. One entry per merged pull request: what changed for users, then anything to do after deploying.
 
+## 2026-12-21
+
+- **`erp-pos update` works as root** (PR #10): it pulled with git as root and stopped with "dubious ownership" on a
+  folder the installer gave to `erpadmin`; it now pulls as the folder's owner. A mistyped command says "unknown
+  command". *After deploy:* on an existing server run `git -C /opt/erp-pos pull` as `erpadmin` once (or
+  `git config --global --add safe.directory /opt/erp-pos` as root) so the new `erp-pos` arrives; after that
+  `erp-pos update` works as root.
+
 ## 2026-12-20
 
 - **Installer asks again on an empty answer** (PR #7): an empty answer to a question without a default (the domain,

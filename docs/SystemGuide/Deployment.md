@@ -60,7 +60,7 @@ until that works.
 |---|---|
 | `erp-pos status` | What is running |
 | `erp-pos logs backend` | Follow a service's logs |
-| `erp-pos update` | The newest code, then the image in `docker/.env` (`ERP_POS_IMAGE`); sites migrate |
+| `erp-pos update` | The newest code (pulled as the folder's owner, so root or `erpadmin` both work), then the image in `docker/.env` (`ERP_POS_IMAGE`); sites migrate |
 | `erp-pos backup` | Back up every site now |
 | `erp-pos bench --site all list-apps` | Any bench command |
 
