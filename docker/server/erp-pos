@@ -13,16 +13,26 @@ MODE="$(grep -E '^ERP_POS_MODE=' docker/.env 2>/dev/null | cut -d= -f2 || true)"
 FILES=(-f docker/compose.yaml -f docker/compose.prod.yaml)
 [ "$MODE" = "saas" ] && FILES+=(-f docker/compose.saas.yaml -f docker/compose.saas-prod.yaml)
 dc() { docker compose "${FILES[@]}" --env-file docker/.env "$@"; }
+# The installer gives $DIR to the admin user. Run git as that owner: as root, git refuses another user's repository
+# ("dubious ownership") and would leave root-owned files behind.
+OWNER="$(stat -c %U "$DIR")"
+git_pull() {
+	if [ "$(id -u)" = 0 ] && [ "$OWNER" != root ]; then
+		runuser -u "$OWNER" -- git -C "$DIR" pull -q --ff-only
+	else
+		git -c safe.directory="$DIR" -C "$DIR" pull -q --ff-only
+	fi
+}
 
 case "${1:-status}" in
 	status) dc ps ;;
 	logs) shift; dc logs -f --tail=100 "$@" ;;
 	update)
-		git pull -q --ff-only
+		git_pull
 		dc pull -q
 		dc up -d
 		echo "Updating: the sites are migrated by create-site (erp-pos logs create-site)" ;;
 	backup) dc exec -T backend bench --site all backup --with-files ;;
 	bench) shift; dc exec backend bench "$@" ;;
-	*) sed -n '2,8p' "$0"; exit 1 ;;
+	*) echo "erp-pos: unknown command '$1'" >&2; sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

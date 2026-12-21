@@ -25,6 +25,7 @@ Built before the spec loop, in direct commits; user test scripts for what still 
 | — | **A new server in one command**: `docker/server/install.sh`, `secure-server.sh`, `erp-pos` | `specs/features/server-install/` | PR #6, PR #7 (asks again on an empty answer) | — (first run on the Contabo VPS done 20 Dec: admin.posawesome.com) |
 | — | **Till fixes from the 20 Dec end-to-end test**: non-stock items by barcode/label, decimal weights, payment window while saving, return stock, closing times, Kenyan cash amounts, branding log noise, DB cache | `specs/features/till-e2e-fixes/` | PR #8 | User tests 1–4 on duka-demo after deploy; server speed check on the VPS |
 | — | **End-of-Day report prints without QZ Tray** (browser print dialog), times to the minute | `specs/features/eod-print-without-qz/` | PR #9 | User test 1 on a till without QZ Tray |
+| — | **`erp-pos update` works as root** (git runs as the folder's owner) | `specs/features/erp-pos-git-owner/` | PR #10 | `erp-pos update` as root on the VPS |
 
 ## In progress
 
