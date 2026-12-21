@@ -196,3 +196,11 @@ def expire_stale_stk_requests():
 		where status='Pending' and creation < %s""",
 		cutoff,
 	)
+
+
+@frappe.whitelist()
+def item_tax_rates(pos_profile):
+	"""VAT rate per item (and item group) from Item Tax Templates, for the till's on-screen VAT. See till/tax_rates.py."""
+	from supermarket_ke.till import tax_rates
+
+	return tax_rates.item_tax_rates(pos_profile)

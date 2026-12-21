@@ -952,11 +952,144 @@ index ee71d01..d76ce43 100644
  }
  
  function formatCurrency(amount) {
+diff --git a/POS/src/components/sale/ReturnInvoiceDialog.vue b/POS/src/components/sale/ReturnInvoiceDialog.vue
+index 49e3c22..1179e64 100644
+--- a/POS/src/components/sale/ReturnInvoiceDialog.vue
++++ b/POS/src/components/sale/ReturnInvoiceDialog.vue
+@@ -506,7 +506,7 @@
+ 										<button
+ 											type="button"
+ 											@click.stop="decrementReturnQuantity(item)"
+-											:disabled="!item.selected || item.return_qty <= 1"
++											:disabled="!item.selected || item.return_qty <= minReturnQty(item)"
+ 											class="flex-shrink-0 w-8 h-8 rounded-lg bg-gray-100 hover:bg-gray-200 active:bg-gray-300 text-gray-700 font-bold text-lg transition-colors flex items-center justify-center border border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
+ 										>
+ 											−
+@@ -516,11 +516,12 @@
+ 											:max="item.quantity"
+ 											:disabled="!item.selected"
+ 											type="number"
+-											min="1"
+-											step="1"
++											min="0.001"
++											step="any"
++											inputmode="decimal"
+ 											@change="normalizeItemQuantity(item)"
+ 											@blur="normalizeItemQuantity(item)"
+-											class="w-12 px-1 py-1 border border-gray-300 rounded-lg text-sm text-center font-bold focus:ring-2 focus:ring-blue-500 focus:border-blue-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
++											class="w-16 px-1 py-1 border border-gray-300 rounded-lg text-sm text-center font-bold focus:ring-2 focus:ring-blue-500 focus:border-blue-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+ 										/>
+ 										<button
+ 											type="button"
+@@ -627,7 +628,7 @@
+ 									<div class="flex items-center gap-2">
+ 										<button
+ 											@click.stop="decrementReturnQuantity(item)"
+-											:disabled="!item.selected || item.return_qty <= 1"
++											:disabled="!item.selected || item.return_qty <= minReturnQty(item)"
+ 											class="flex-1 h-10 rounded-lg bg-white border-2 border-gray-300 flex items-center justify-center text-gray-700 active:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed font-bold text-xl"
+ 										>
+ 											−
+@@ -637,8 +638,9 @@
+ 											:max="item.quantity"
+ 											:disabled="!item.selected"
+ 											type="number"
+-											min="1"
+-											step="1"
++											min="0.001"
++											step="any"
++											inputmode="decimal"
+ 											@change="normalizeItemQuantity(item)"
+ 											@blur="normalizeItemQuantity(item)"
+ 											class="w-16 h-10 px-2 border-2 border-gray-300 rounded-lg text-lg text-center font-bold focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+@@ -1772,11 +1774,18 @@ function closeErrorDialog() {
+ 	errorDialog.visible = false;
+ }
+ 
++// Supermarket KE: weighed items sell in fractions (0.9 kg); a return is limited to what is left, never rounded up to 1
++function minReturnQty(item) {
++	const maxQuantity = Number(item.quantity) || 0;
++	return maxQuantity > 0 && maxQuantity < 1 ? maxQuantity : Math.min(1, maxQuantity || 1);
++}
++
+ function normalizeItemQuantity(item) {
+ 	const maxQuantity = Number(item.quantity) || 0;
+-	const currentQuantity = Number(item.return_qty);
+-	const validQuantity = Number.isFinite(currentQuantity) ? currentQuantity : 1;
+-	item.return_qty = Math.max(1, Math.min(validQuantity, maxQuantity || validQuantity));
++	let quantity = Number(item.return_qty);
++	if (!Number.isFinite(quantity) || quantity <= 0) quantity = maxQuantity || 1;
++	if (maxQuantity > 0) quantity = Math.min(quantity, maxQuantity);
++	item.return_qty = Math.round(quantity * 1000) / 1000;
+ }
+ 
+ function validateSelectedItems() {
+@@ -1984,14 +1993,16 @@ function handleKeyboardShortcuts(event) {
+ }
+ 
+ function incrementReturnQuantity(item) {
++	// Supermarket KE: step by 1 but never past what is left (0.4 + 1 of 0.9 → 0.9)
+ 	if (item.return_qty < item.quantity) {
+-		item.return_qty++;
++		item.return_qty = Math.round(Math.min(Number(item.return_qty) + 1, Number(item.quantity)) * 1000) / 1000;
+ 	}
+ }
+ 
+ function decrementReturnQuantity(item) {
+-	if (item.return_qty > 1) {
+-		item.return_qty--;
++	const min = minReturnQty(item);
++	if (item.return_qty > min) {
++		item.return_qty = Math.round(Math.max(Number(item.return_qty) - 1, min) * 1000) / 1000;
+ 	}
+ }
+ 
 diff --git a/POS/src/composables/useInvoice.js b/POS/src/composables/useInvoice.js
-index 34b2258..e9d4118 100644
+index 34b2258..accdd6e 100644
 --- a/POS/src/composables/useInvoice.js
 +++ b/POS/src/composables/useInvoice.js
-@@ -860,6 +860,8 @@ export function useInvoice() {
+@@ -5,6 +5,7 @@ import { useSerialNumberStore } from "@/stores/serialNumber";
+ import { CoalescingMutex } from "@/utils/mutex";
+ import { logger } from "@/utils/logger";
+ import { roundCurrency } from "@/utils/currency";
++import { itemTaxRate } from "@/utils/itemTax";
+ 
+ const log = logger.create("Invoice");
+ 
+@@ -29,6 +30,8 @@ export function useInvoice() {
+ 	const additionalDiscount = ref(0);
+ 	const couponCode = ref(null);
+ 	const taxRules = ref([]); // Tax rules from POS Profile
++	// Supermarket KE: per-item VAT rates from Item Tax Templates (exempt meat/vegetables); null = not loaded
++	const itemTaxRates = ref(null);
+ 	const taxInclusive = ref(false); // Tax inclusive setting from POS Settings
+ 
+ 	// Submission state - prevents duplicate submissions
+@@ -152,6 +155,11 @@ export function useInvoice() {
+ 		url: "pos_next.api.pos_profile.get_taxes",
+ 		auto: false,
+ 	});
++	// Supermarket KE: absent app or old server → the till keeps one rate for all lines, as before
++	const itemTaxRatesResource = createResource({
++		url: "supermarket_ke.till.pos.item_tax_rates",
++		auto: false,
++	});
+ 
+ 	const getDefaultCustomerResource = createResource({
+ 		url: "pos_next.api.pos_profile.get_default_customer",
+@@ -666,7 +674,10 @@ export function useInvoice() {
+ 
+ 		// Calculate tax based on inclusive/exclusive mode
+ 		// Use currency precision for all monetary calculations to match ERPNext
+-		const totalTaxRate = calculateTotalTaxRate();
++		// Supermarket KE: the line's own VAT rate (an exempt item has none), as ERPNext computes the invoice
++		const totalTaxRate = itemTaxRates.value
++			? itemTaxRate(item, taxRules.value, itemTaxRates.value)
++			: calculateTotalTaxRate();
+ 		let netAmount = 0;
+ 		let taxAmount = 0;
+ 
+@@ -860,6 +871,8 @@ export function useInvoice() {
  				mode_of_payment: payment.mode_of_payment,
  				amount: payment.amount,
  				type: payment.type,
@@ -965,6 +1098,20 @@ index 34b2258..e9d4118 100644
  			}));
  	}
  
+@@ -1223,6 +1236,13 @@ export function useInvoice() {
+ 		try {
+ 			const result = await getTaxesResource.submit({ pos_profile: profileName });
+ 			taxRules.value = result?.data || result || [];
++			try {
++				const rates = await itemTaxRatesResource.submit({ pos_profile: profileName });
++				itemTaxRates.value = rates?.items || rates?.groups ? rates : null;
++			} catch (err) {
++				itemTaxRates.value = null;
++				console.warn("Item VAT rates unavailable; using the till's single rate", err);
++			}
+ 
+ 			// Load tax inclusive setting from POS Settings if provided
+ 			if (posSettings && posSettings.tax_inclusive !== undefined) {
 diff --git a/POS/src/composables/useQuickAmounts.js b/POS/src/composables/useQuickAmounts.js
 index 59739fa..aa6c0b5 100644
 --- a/POS/src/composables/useQuickAmounts.js
@@ -1093,6 +1240,65 @@ index 4d780d2..6a9b716 100644
 +		stockText,
  	};
  }
+diff --git a/POS/src/main.js b/POS/src/main.js
+index 04e24a6..f331223 100644
+--- a/POS/src/main.js
++++ b/POS/src/main.js
+@@ -50,14 +50,44 @@ const log = logger.create("Main");
+ // PWA Service Worker Registration
+ // =============================================================================
+ 
++// Supermarket KE: a new version used to reload the page as soon as it downloaded, emptying a cart mid-sale.
++// Now it waits (checking every 5 s) until the cart is empty and no sale is saving, then reloads.
++let appPinia = null;
++
++async function cartIsIdle() {
++	if (!appPinia) return true;
++	try {
++		const { usePOSCartStore } = await import("@/stores/posCart");
++		const cart = usePOSCartStore(appPinia);
++		return !(cart.invoiceItems?.length > 0) && !cart.isSubmitting;
++	} catch {
++		return true;
++	}
++}
++
++function applyUpdateWhenIdle(updateSW) {
++	const attempt = async () => {
++		if (await cartIsIdle()) {
++			log.info("New version: reloading now that the cart is empty");
++			updateSW(true);
++		} else {
++			setTimeout(attempt, 5000);
++		}
++	};
++	attempt();
++}
++
+ if ("serviceWorker" in navigator) {
+ 	window.addEventListener(
+ 		"load",
+ 		() => {
+ 			import("virtual:pwa-register").then(({ registerSW }) => {
+-				registerSW({
++				const updateSW = registerSW({
+ 					immediate: true,
+-					onNeedRefresh: () => log.info("New content available, reloading..."),
++					onNeedRefresh: () => {
++						log.info("New version downloaded; it starts when the cart is empty");
++						applyUpdateWhenIdle(updateSW);
++					},
+ 					onOfflineReady: () => log.info("App ready to work offline"),
+ 					onRegistered: (reg) => log.info("Service Worker registered", reg),
+ 					onRegisterError: (err) => log.error("Service Worker registration error", err),
+@@ -106,6 +136,7 @@ async function syncCSRFTokenToWorker() {
+ async function initializeApp() {
+ 	const app = createApp(App);
+ 	const pinia = createPinia();
++	appPinia = pinia; // Supermarket KE: the service worker update waits for an empty cart
+ 
+ 	// Keep worker in sync when CSRF token refreshes
+ 	onCSRFTokenRefresh((newToken) => {
 diff --git a/POS/src/pages/POSSale.vue b/POS/src/pages/POSSale.vue
 index 35cd5c8..1fa4c31 100644
 --- a/POS/src/pages/POSSale.vue
@@ -1166,6 +1372,33 @@ index 0000000..271c9bd
 +	if (!(grandTotal > 0) || !(tendered > grandTotal)) return false;
 +	const nextThousand = Math.ceil(grandTotal / 1000) * 1000;
 +	return tendered > Math.max(grandTotal * 2, nextThousand);
++}
+diff --git a/POS/src/utils/itemTax.js b/POS/src/utils/itemTax.js
+new file mode 100644
+index 0000000..eb5cdcf
+--- /dev/null
++++ b/POS/src/utils/itemTax.js
+@@ -0,0 +1,21 @@
++/**
++ * Supermarket KE: VAT rate for one cart line (pure, no imports; node-tested in ERP-POS posnext_mpesa/tests).
++ *
++ * ERPNext applies an Item Tax Template per item (Kenya VAT 16%, Zero Rated, Exempt): for each tax row of the till's
++ * template, the item's template rate for that account wins, then its item group's, then the row's own rate.
++ * `rates` comes from supermarket_ke.till.pos.item_tax_rates: { items: {code: {account: rate}}, groups: {...} }.
++ */
++export function itemTaxRate(item, taxRules, rates) {
++	const own = rates?.items?.[item?.item_code];
++	const group = rates?.groups?.[item?.item_group];
++	let total = 0;
++	for (const rule of taxRules || []) {
++		if (rule.charge_type !== "On Net Total" && rule.charge_type !== "On Previous Row Total") continue;
++		const account = rule.account_head;
++		let rate = rule.rate;
++		if (own && account in own) rate = own[account];
++		else if (group && account in group) rate = group[account];
++		total += Number(rate) || 0;
++	}
++	return total;
 +}
 diff --git a/POS/src/utils/printEod.js b/POS/src/utils/printEod.js
 index fe8a6bf..ef65730 100644
@@ -1298,6 +1531,30 @@ index 1d6fbe5..2016278 100644
  	const wh = warehouse || item.warehouse || "";
  
  	if (actualQty >= requestedQty) {
+diff --git a/POS/vite.config.js b/POS/vite.config.js
+index 273b06b..45d652a 100644
+--- a/POS/vite.config.js
++++ b/POS/vite.config.js
+@@ -68,7 +68,9 @@ export default defineConfig({
+ 			],
+ 		}),
+ 		VitePWA({
+-			registerType: "autoUpdate",
++			// Supermarket KE: "prompt" + no skipWaiting: the new version waits until main.js applies it with an
++			// empty cart (autoUpdate reloaded the page mid-sale after every server update)
++			registerType: "prompt",
+ 			includeAssets: ["favicon.png", "icon.svg", "icon-maskable.svg"],
+ 			manifest: {
+ 				name: "POSNext",
+@@ -197,7 +199,7 @@ export default defineConfig({
+ 					},
+ 				],
+ 				cleanupOutdatedCaches: true,
+-				skipWaiting: true,
++				skipWaiting: false,
+ 				clientsClaim: true,
+ 			},
+ 			devOptions: {
 diff --git a/pos_next/api/items.py b/pos_next/api/items.py
 index 2547018..ab02d89 100644
 --- a/pos_next/api/items.py
